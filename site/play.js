@@ -15,7 +15,7 @@ function tone(f, t, len, vol, type) { const o = ac.createOscillator(), g = ac.cr
 function hiss(t, len, vol, hp) { const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = noise; f.type = "highpass"; f.frequency.value = hp; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + len); }
 function kick(t) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + .12); g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.0001, t + .3); o.connect(g).connect(out); o.start(t); o.stop(t + .3); }
 function tick() {
-  const T = TRACKS[S.track] || TRACKS[0], e = 30 / T.bpm;
+  const T = loop() || TRACKS[0], e = 30 / T.bpm;
   while (next < ac.currentTime + .3) {
     const s = step % 8, c = T.chords[Math.floor(step / 8) % 4], t = next + (s % 2 ? e * T.swing : 0);
     if (s === 0) c.slice(1).forEach((n, i) => tone(hz(n), t + i * .03, e * 7.5, .07, "triangle"));
@@ -28,22 +28,59 @@ function tick() {
   }
 }
 function wet(on) { if (rain) { rain.stop(); rain = null; } if (!on) return; rain = ac.createBufferSource(); rain.buffer = noise; rain.loop = true; const f = ac.createBiquadFilter(), g = ac.createGain(); f.frequency.value = 900; g.gain.value = .05; rain.connect(f).connect(g).connect(out); rain.start(); }
-const level = () => { const v = (+S.vol || 0) / 100; audio.volume = v; if (out) out.gain.value = v * 1.4; };
-const label = () => { $("play").textContent = playing ? "Pause" : "Play"; $("musicbtn").textContent = playing ? "Music on" : "Music"; $("trackname").textContent = files.length ? files[fi].name : TRACKS[S.track].name; };
+/* Songs play in the official YouTube player. Each has backups in case a video is removed or can't be embedded. */
+const SONGS = [
+  { name: "Illusionary Daytime x TrackMaker (slowed)", ids: ["t4j97AYEJis", "51h6yjZ3zLE", "xOaiFM_rOI0"] },
+  { name: "High Forever, Petite Meller (slowed)", ids: ["0jrjpS_Z4t0", "661i3UHZGzQ"] },
+  { name: "Утро, Дайте танк (!) (slowed)", ids: ["A8v49RfgGGE", "enV_TFPQLIs"] },
+  { name: "Impostor Syndrome, Sidney Gish (slowed)", ids: ["HCLyN9QTHGM", "ieIqCtOagD4", "qCLG660XeZo"] },
+  { name: "Eyes Without A Face, Billy Idol (slowed)", ids: ["XqYsbXJ1kVA", "Qr4TsrKGaS4", "C3DTM0-t-XM"] },
+  { name: "On The Nature Of Daylight, Max Richter (1 hour)", ids: ["4QgtvSSBNj4", "InyT9Gyoz_o"] }];
+$("track").innerHTML = `<optgroup label="Your playlist">${SONGS.map((x, i) => `<option value="s${i}">${x.name}</option>`).join("")}</optgroup><optgroup label="Quiet loops made for this site">${TRACKS.map((x, i) => `<option value="t${i}">${x.name}</option>`).join("")}</optgroup>`;
+let yt, ytReady, tryNo = 0, fails = 0;
+const isSong = () => !files.length && S.song[0] === "s", idx = () => +S.song.slice(1), songId = () => SONGS[idx()].ids[tryNo], loop = () => TRACKS[idx()];
+const level = () => { const v = (+S.vol || 0) / 100; audio.volume = v; if (out) out.gain.value = v * 1.4; if (yt && yt.setVolume) yt.setVolume(+S.vol); };
+const label = () => { $("play").textContent = playing ? "Pause" : "Play"; $("musicbtn").textContent = playing ? "Music on" : "Music"; $("trackname").textContent = files.length ? files[fi].name : isSong() ? SONGS[idx()].name : loop().name;
+  $("ytnote").hidden = !isSong(); if (isSong()) $("ytlink").href = "https://www.youtube.com/watch?v=" + songId(); $("yt").hidden = !isSong() || !yt; };
+const api = () => ytReady ||= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = () => { ytReady = null; s.remove(); no(new Error("blocked")); }; window.onYouTubeIframeAPIReady = ok; document.head.append(s); });
+async function song() {
+  await api(); if (!playing || !isSong()) return;
+  if (yt) { $("yt").hidden = false; if (yt.loadVideoById) yt.getVideoData && yt.getVideoData().video_id === songId() ? yt.playVideo() : yt.loadVideoById(songId()); return; }
+  const slot = document.createElement("div"); $("yt").append(slot); $("yt").hidden = false;
+  yt = new YT.Player(slot, { host: "https://www.youtube-nocookie.com", videoId: songId(), playerVars: { autoplay: 1, playsinline: 1, rel: 0 }, events: {
+    onReady: () => { level(); if (!playing || !isSong()) return; yt.getVideoData().video_id === songId() ? yt.playVideo() : yt.loadVideoById(songId()); },
+    onStateChange: e => { if (!isSong()) return; if (e.data === 1) { fails = 0; playing = true; level(); label(); } if (e.data === 2) { playing = false; label(); } if (e.data === 0) step2(1); },
+    onError: () => { if (!isSong()) return; if (tryNo < SONGS[idx()].ids.length - 1) { tryNo++; label(); return yt.loadVideoById(songId()); } if (++fails < SONGS.length) { toast("That song is not available here. Playing the next one"); step2(1); } else { stop(); toast("YouTube did not play these songs. Use the link instead"); } } } });
+}
+function step2(d) { S.song = "s" + (idx() + d) % SONGS.length; tryNo = 0; $("track").value = S.song; save(); playing = true; label(); song(); }
 async function start() {
   playing = true; label();
   try {
     if (files.length) { if (!audio.src) audio.src = URL.createObjectURL(files[fi]); await audio.play(); }
-    else { if (!ac) setup(); ac.resume(); next = ac.currentTime + .05; clearInterval(timer); timer = setInterval(tick, 100); wet(TRACKS[S.track].rain); }
+    else if (isSong()) await song();
+    else { if (!ac) setup(); ac.resume(); next = ac.currentTime + .05; clearInterval(timer); timer = setInterval(tick, 100); wet(loop().rain); }
     level();
-  } catch (e) { if (e.name !== "AbortError") { stop(); toast("This browser could not play the sound"); } }
+  } catch (e) { if (e.name !== "AbortError") { stop(); toast(e.message === "blocked" ? "YouTube is blocked here. Pick a quiet loop or your own file" : "This browser could not play the sound"); } }
 }
-function stop() { audio.pause(); clearInterval(timer); if (ac) { wet(false); ac.suspend(); } playing = false; label(); }
-$("play").onclick = () => playing ? stop() : start();
+function stop() { audio.pause(); clearInterval(timer); if (ac) { wet(false); ac.suspend(); } if (yt && yt.pauseVideo) yt.pauseVideo(); playing = false; label(); }
+$("play").onclick = () => { if (playing) { stop(); if ($("music").classList.contains("mini")) panel(false); } else start(); };
 $("vol").oninput = e => { S.vol = +e.target.value; level(); save(); };
-$("track").onchange = e => { const was = playing; stop(); files = []; audio.removeAttribute("src"); $("own").value = ""; S.track = +e.target.value; step = 0; save(); label(); if (was) start(); };
+$("track").onchange = e => { const was = playing; stop(); files = []; audio.removeAttribute("src"); $("own").value = ""; S.song = e.target.value; tryNo = fails = step = 0; save(); label(); if (was) start(); };
 $("own").onchange = e => { stop(); files = [...e.target.files]; fi = 0; audio.removeAttribute("src"); if (files.length) start(); };
 audio.onended = () => { URL.revokeObjectURL(audio.src); fi = (fi + 1) % files.length; audio.src = URL.createObjectURL(files[fi]); start(); };
+/* closing the panel while a song plays leaves a small player in the corner */
+function panel(open) { const m = $("music"), mini = !open && playing && isSong(); m.classList.toggle("mini", mini); m.hidden = !open && !mini; $("musicbtn").setAttribute("aria-expanded", open); if (open) view(false); }
+const view = open => { $("view").hidden = !open; $("viewbtn").setAttribute("aria-expanded", open); };
+$("musicbtn").onclick = () => panel($("music").hidden || $("music").classList.contains("mini"));
+$("viewbtn").onclick = () => { const o = $("view").hidden; if (o) panel(false); view(o); };
+
+/* ---------- moving background ---------- */
+const bg = $("bg"), calm = matchMedia("(prefers-reduced-motion:reduce)").matches || navigator.connection && navigator.connection.saveData;
+bg.muted = true; bg.onplay = bg.onpause = () => $("still").textContent = bg.paused ? "Play video" : "Pause video";
+const film = on => { if (on) { if (!bg.src) bg.src = innerWidth > 900 ? "background.mp4" : "background-small.mp4"; bg.play().catch(() => {}); } else bg.pause(); };
+$("still").onclick = () => { S.still = !bg.paused; film(bg.paused); save(); };
+const shade = () => document.documentElement.style.setProperty("--a", Math.min(95, Math.max(25, +S.solid || 50)) / 100);
+$("solid").oninput = e => { S.solid = +e.target.value; shade(); save(); };
 
 /* ---------- Rate call: judge an offer ---------- */
 let q, n = 0, right = 0, streak = 0;
@@ -87,5 +124,8 @@ addEventListener("keydown", e => { if (!$("game").open || $("drive").hidden) ret
 const tab = d => { $("drive").hidden = !d; $("quiz").hidden = d; $("g-drive").setAttribute("aria-pressed", d); $("g-quiz").setAttribute("aria-pressed", !d); if (d && !run) { reset(); scene(); say(); } };
 $("g-drive").onclick = () => tab(true); $("g-quiz").onclick = () => tab(false);
 $("gamebtn").onclick = () => { if (!q) ask(); $("game").showModal(); }; $("closegame").onclick = () => $("game").close();
-addEventListener("board-ready", () => { $("vol").value = S.vol; if (!TRACKS[S.track]) S.track = 0; $("track").value = S.track; label(); });
+addEventListener("board-ready", () => {
+  if (!/^(s[0-5]|t[0-2])$/.test(S.song)) S.song = "s0";
+  $("vol").value = S.vol; $("track").value = S.song; $("solid").value = S.solid; shade(); label(); if (!calm && !S.still) film(true); else $("still").textContent = "Play video";
+});
 }

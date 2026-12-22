@@ -72,7 +72,7 @@ on("search", "submit", e => { e.preventDefault(); rerun(); });
 on("swap", "click", () => { const f = S.f;[f.from, f.to, f.dho, f.dhd] = [f.to, f.from, f.dhd, f.dho]; fill(); rerun(); });
 on("reset", "click", () => { S.f = blankF(); fill(); rerun(); });
 const fold = (b, p) => on(b, "click", () => { $(p).hidden = !$(p).hidden; $(b).setAttribute("aria-expanded", !$(p).hidden); });
-fold("more", "filters"); fold("costbtn", "costs"); fold("musicbtn", "music");
+fold("more", "filters"); fold("costbtn", "costs");
 on("savesearch", "click", () => { const f = S.f; S.searches.push({ name: `${f.from || "Anywhere"} to ${f.to || "anywhere"}`, f: { ...f } }); S.searches = S.searches.slice(-12); save(); tabs(); toast("Search saved"); });
 on("searches", "click", e => { const d = e.target.dataset; if (d.use) { S.f = { ...blankF(), ...S.searches[d.use].f }; fill(); rerun(); } if (d.drop) { S.searches.splice(+d.drop, 1); save(); tabs(); } });
 on("prev", "click", () => { page--; board(); $("rows").scrollIntoView(); }); on("next", "click", () => { page++; board(); $("rows").scrollIntoView(); });
@@ -220,7 +220,7 @@ const TILES = ["..........ME", ".........VT NH", "WA ID MT ND MN IL WI MI NY RI 
 TILES.forEach((r, y) => { let x = 0; for (const t of r.match(/\.|[A-Z]{2}/g)) { if (t !== ".") pos.push([t, x, y]); x++; } });
 function map() {
   const k = +$("m-dir").value, v = codes.map(s => STATES[s][k]), lo = Math.min(...v), hi = Math.max(...v);
-  $("map").innerHTML = pos.map(([s, x, y]) => { const n = STATES[s][k], p = (n - lo) / (hi - lo); return `<button data-s="${s}" style="grid-area:${y + 1}/${x + 1};background:color-mix(in srgb,#0b57c4 ${Math.round(8 + p * 92)}%,#fff);color:${p > .45 ? "#fff" : "#141a22"}" aria-label="${STATES[s][0]}, ${pm$(n)} a mile">${s}<small>${n.toFixed(2)}</small></button>`; }).join("");
+  $("map").innerHTML = pos.map(([s, x, y]) => { const n = STATES[s][k], p = .08 + .87 * (n - lo) / (hi - lo); return `<button data-s="${s}" style="grid-area:${y + 1}/${x + 1};background:rgba(255,255,255,${p.toFixed(2)});color:${p > .42 ? "#0c0d0f;text-shadow:none" : "#fff"}" aria-label="${STATES[s][0]}, ${pm$(n)} a mile">${s}<small>${n.toFixed(2)}</small></button>`; }).join("");
 }
 $("m-dir").onchange = map;
 on("map", "click", e => { const b = e.target.closest("[data-s]"); if (!b) return; const out = $("m-dir").value === "1"; S.f = { ...S.f, from: out ? b.dataset.s : "", to: out ? "" : b.dataset.s }; fill(); rerun(); location.hash = "board"; });

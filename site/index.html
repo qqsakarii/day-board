@@ -3,25 +3,32 @@
 <head>
 <meta charset="utf-8">
 <title>Day board</title>
-<meta name="claude:search" content="A load board for truck dispatchers with estimated market rates between 147 US cities. Search any city with deadhead radius and truck type, see profit per lane, round trips, check broker offers one by one or by pasting a whole message, plan a driver's week, track booked loads and keep a broker book. White tables over blurred manga artwork, with a music player and two mini games. Also: freight rate checker, dispatch trainer, lane rates.">
+<meta name="claude:search" content="A load board for truck dispatchers with estimated market rates between 147 US cities. Search any city with deadhead radius and truck type, see profit per lane, round trips, check broker offers one by one or by pasting a whole message, plan a driver's week, track booked loads and keep a broker book. See-through dark panels over a moving black and white comic hero video, with a song player and two mini games. Also: freight rate checker, dispatch trainer, lane rates.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<video id="bg" muted loop playsinline poster="background.jpg" aria-hidden="true" tabindex="-1"></video>
 <header>
  <div class="top">
   <h1>Day board</h1>
   <nav aria-label="Views">
    <a href="#board">Search loads</a><a href="#check">Check offers</a><a href="#planner">Week planner</a><a href="#loads">My loads</a><a href="#brokers">Brokers</a><a href="#market">Market</a><a href="#terms">Terms</a>
   </nav>
-  <div class="tools"><button id="musicbtn" aria-expanded="false" aria-controls="music">Music</button><button id="gamebtn">Game</button></div>
+  <div class="tools"><button id="viewbtn" aria-expanded="false" aria-controls="view">View</button><button id="musicbtn" aria-expanded="false" aria-controls="music">Music</button><button id="gamebtn">Game</button></div>
  </div>
 </header>
 
+<aside id="view" class="box" hidden aria-label="View settings">
+ <label for="solid">Panel darkness<input id="solid" type="range" min="25" max="95"></label>
+ <button id="still">Pause video</button>
+</aside>
 <aside id="music" class="box" hidden aria-label="Music player">
- <div class="split"><b id="trackname">Midnight dock</b><button id="play" class="main">Play</button></div>
- <label for="track">Track<select id="track"><option value="0">Midnight dock (slow)</option><option value="1">Rain on I-75 (soft)</option><option value="2">Fast lane (upbeat)</option></select></label>
+ <div class="split"><b id="trackname"></b><button id="play" class="main">Play</button></div>
+ <div id="yt" hidden></div>
+ <label for="track">Song<select id="track"></select></label>
+ <p id="ytnote" class="small dim"><a id="ytlink" target="_blank" rel="noopener">Open this song on YouTube</a></p>
  <label for="vol">Volume<input id="vol" type="range" min="0" max="100"></label>
  <label for="own">Or play your own files<input id="own" type="file" accept="audio/*" multiple></label>
 </aside>
