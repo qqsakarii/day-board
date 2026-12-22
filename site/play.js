@@ -124,8 +124,9 @@ addEventListener("keydown", e => { if (!$("game").open || $("drive").hidden) ret
 const tab = d => { $("drive").hidden = !d; $("quiz").hidden = d; $("g-drive").setAttribute("aria-pressed", d); $("g-quiz").setAttribute("aria-pressed", !d); if (d && !run) { reset(); scene(); say(); } };
 $("g-drive").onclick = () => tab(true); $("g-quiz").onclick = () => tab(false);
 $("gamebtn").onclick = () => { if (!q) ask(); $("game").showModal(); }; $("closegame").onclick = () => $("game").close();
-addEventListener("board-ready", () => {
+const begin = () => {
   if (!/^(s[0-5]|t[0-2])$/.test(S.song)) S.song = "s0";
   $("vol").value = S.vol; $("track").value = S.song; $("solid").value = S.solid; shade(); label(); if (!calm && !S.still) film(true); else $("still").textContent = "Play video";
-});
+};
+if (window.boardReady) begin(); else addEventListener("board-ready", begin);
 }

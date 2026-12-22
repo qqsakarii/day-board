@@ -244,7 +244,7 @@ function draw() { fill(); kfill(); tabs(); $("paste").value = S.paste; $("goal")
 function start(d) {
   let old = d && d.plan ? d : null;
   try { old = old || JSON.parse(localStorage.getItem(KEY)); if (!old) { const o = JSON.parse(localStorage.getItem("neon-day-board-1")); if (o) old = { log: o.log, plan: o.plan, example: o.example }; } } catch (e) {}
-  if (old) adopt(old); $("l-date").value = iso(new Date()); draw(); route(); dispatchEvent(new Event("board-ready"));
+  if (old) adopt(old); $("l-date").value = iso(new Date()); draw(); route(); window.boardReady = true; dispatchEvent(new Event("board-ready"));
 }
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => S);
