@@ -14,7 +14,7 @@
  <div class="top">
   <h1>Day board</h1>
   <nav aria-label="Views">
-   <a href="#board">Lane rates</a><a href="#dat">DAT loads</a><a href="#check">Check offers</a><a href="#planner">Week planner</a><a href="#loads">My loads</a><a href="#brokers">Brokers</a><a href="#market">USA map</a><a href="#terms">Terms</a>
+   <a href="#board">Lane rates</a><a href="#dat">DAT loads</a><a href="#check">Check offers</a><a href="#team">Drivers</a><a href="#planner">Week planner</a><a href="#loads">My loads</a><a href="#brokers">Brokers</a><a href="#market">USA map</a><a href="#terms">Terms</a>
   </nav>
   <div class="tools"><button id="viewbtn" aria-expanded="false" aria-controls="view">View</button><button id="quick" hidden>Pause</button><button id="musicbtn" aria-expanded="false" aria-controls="music">YouTube</button><button id="gamebtn">Game</button></div>
  </div>
@@ -128,6 +128,15 @@
   <div class="two"><div class="box" id="total" aria-live="polite"></div><div class="box"><h2 id="nexth">Strong next moves</h2><div id="ideas"></div></div></div>
  </section>
 
+ <section id="v-team" hidden>
+  <div class="box"><div class="split"><h2 id="w-label" aria-live="polite"></h2><span class="bar"><button id="w-prev">Previous week</button><button id="w-now">This week</button><button id="w-next">Next week</button></span></div><dl class="facts" id="w-total"></dl></div>
+  <div class="box"><form id="w-form" class="split"><label for="w-name" class="w">New driver<input id="w-name" autocomplete="off" placeholder="Name, or two names with &amp; for a team" required></label><label class="tick" for="w-team"><input id="w-team" type="checkbox">Team</label><button class="main">Add driver</button></form>
+   <details><summary>Plan and commission rules</summary><form id="w-rules" class="grid"><label for="w-solo">Solo plan for 7 days, $<input id="w-solo" type="number" min="0" inputmode="numeric"></label><label for="w-pair">Team plan for 7 days, $<input id="w-pair" type="number" min="0" inputmode="numeric"></label><label for="w-scale">My commission<select id="w-scale"><option value="a">1.5%, or 2% with the plan met</option><option value="b">2%, or 2.5% with the plan met</option></select></label><label for="w-low">Lowest rate when under, % of plan<input id="w-low" type="number" min="0" max="100" inputmode="numeric" placeholder="Not used"></label><label for="w-rpm">Good rate per mile, $<input id="w-rpm" type="number" min="0" step="0.05" inputmode="decimal"></label></form><p class="dim small">The plan drops by one seventh for each day marked off or OOS. The lowest rate is 1% or 1.5%, depending on your commission.</p></details></div>
+  <div class="box" id="w-need" hidden></div>
+  <div class="box flush"><div class="split pad"><span class="dim">Type a rate, or enroute, off, OOS. Saved only in this browser.</span><span class="bar"><button id="w-load">Fill from My loads</button><button id="w-copy">Copy as table</button></span></div><div id="w-grid"></div></div>
+  <datalist id="w-status"><option value="enroute"><option value="off"><option value="OOS"></datalist>
+ </section>
+
  <section id="v-loads" hidden>
   <div class="box"><div class="split"><h2>Gross this week</h2><label for="goal" class="n">Weekly goal, $<input id="goal" type="number" min="0" step="500" inputmode="numeric"></label></div><div id="gross"></div></div>
   <form class="box grid" id="loadform">
@@ -193,6 +202,7 @@
 <script src="model.js"></script>
 <script src="dat.js"></script>
 <script src="app.js"></script>
+<script src="week.js"></script>
 <script src="usmap.js"></script>
 <script src="map.js"></script>
 <script src="play.js"></script>

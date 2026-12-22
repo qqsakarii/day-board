@@ -335,7 +335,7 @@ on("d-copy", "click", () => copy(table([["Age", "Rate", "Per mile", "Miles", "Or
 window.searchFor = (from, to) => { S.f = { ...blankF(), eq: S.f.eq, from, to }; fill(); rerun(); location.hash = "board"; };
 
 /* ---------- views ---------- */
-const views = ["board", "dat", "check", "planner", "loads", "brokers", "market", "terms"];
+const views = ["board", "dat", "check", "team", "planner", "loads", "brokers", "market", "terms"];
 function route() {
   const h = location.hash.slice(1), v = views.includes(h) ? h : "board"; for (const x of views) $("v-" + x).hidden = x !== v;
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
@@ -343,7 +343,7 @@ function route() {
 }
 addEventListener("hashchange", route);
 addEventListener("claude:export", e => e.detail.setRows("#rows", lanes.map(l => ({ Origin: l.a.name, Destination: l.b.name, Miles: String(l.m), Rate: usd(l.v), "Per mile": pm$(l.pm), Market: l.mk }))));
-function draw() { fill(); kfill(); tabs(); $("paste").value = S.paste; $("goal").value = S.goal; board(); check(); pasted(); log(); plan(); loads(); brokers(); datFill(); dat(); }
+function draw() { fill(); kfill(); tabs(); $("paste").value = S.paste; $("goal").value = S.goal; board(); check(); pasted(); log(); plan(); loads(); brokers(); datFill(); dat(); window.drawWeek && drawWeek(); }
 function start(d) {
   let old = d && d.plan ? d : null;
   try { old = old || JSON.parse(localStorage.getItem(KEY)); if (!old) { const o = JSON.parse(localStorage.getItem("neon-day-board-1")); if (o) old = { log: o.log, plan: o.plan, example: o.example }; } } catch (e) {}
