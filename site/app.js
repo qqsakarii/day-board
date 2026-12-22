@@ -93,27 +93,58 @@ on("copycsv", "click", () => copy(table([["Origin", "DH-O", "Destination", "DH-D
 
 /* ---------- offers ---------- */
 function judge(c) {
-  const a = place(c.from), b = place(c.to); if (!a || !b || a === b) return null;
+  const a = spot(c.from), b = spot(c.to); if (!a || !b || a.name === b.name) return null;
   const l = lane(a, b, +c.mi || 0, EQ[c.eq] ? c.eq : "dry-van"), pay = +c.pay || 0, real = pay / (l.m + (+c.dh || 0)), diff = real / l.pm - 1, [word, cls] = verdict(diff);
   return { ...l, pay, real, diff, word, cls };
 }
+/* reasons for and against, in plain words */
+function reasons(j, c) {
+  const pro = [], con = [], k = costs().all, dh = +c.dh || 0, net = j.pay - (j.m + dh) * k, day = net / j.days, pct = Math.round(Math.abs(j.diff) * 100), eq = EQ[c.eq] ? c.eq : "dry-van", st = STATES[j.b.st][0], ask = usd(Math.round(j.v * 1.1 / 10) * 10);
+  if (j.diff >= .05) pro.push(`Pays ${pct}% above the market average.`); else if (j.diff >= -.1) (j.diff < 0 ? con : pro).push(pct ? `Pays ${pct}% ${j.diff < 0 ? "below" : "above"} the market average. Ask for ${ask}.` : `Pays the market average. Ask for ${ask}.`); else con.push(`Pays ${pct}% below the market average. Ask for ${ask}.`);
+  if (j.diff > .35) con.push("Far above market. Ask why: heavy, extra stops, tight times, team only, or a fake broker.");
+  if (net < 0) con.push(`Loses ${usd(-net)} after fuel, driver and other costs.`); else (day >= 300 ? pro : con).push(`Leaves ${usd(net)} after costs, ${usd(day)} a day.`);
+  if (j.mk === "Strong") pro.push(`${st} pays well for the next load.`); if (j.mk === "Weak") con.push(`${st} pays badly for the next load. Find the way out first.`);
+  if (dh > j.m * .15) con.push(`${num(dh)} empty miles is a lot for a ${num(j.m)}-mile trip.`); else if (dh) pro.push(`Only ${num(dh)} empty miles.`);
+  const back = lane(j.b, j.a, 0, eq), all = (j.pay + back.v) / (j.m + dh + back.m); (all >= k * 1.3 ? pro : con).push(`With an average load straight back, the round trip makes ${pm$(all)} a mile. Your cost is ${pm$(k)}.`);
+  if (j.m < 250) con.push("Short trip. Loading and unloading can eat the whole day.");
+  const name = (c.broker || "").trim(), b = name && S.brokers.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (b) { if (b.rank === "Good") pro.push(`You rated ${b.name} as good.`); if (b.rank === "Do not use") con.push(`You marked ${b.name} as do not use.`); if (+b.days > 35) con.push(`${b.name} pays in ${b.days} days.`); else if (+b.days) pro.push(`${b.name} pays in ${b.days} days.`); }
+  else con.push(name ? `${name} is not in your broker book. Check the MC number first.` : "No broker entered. Check the MC number before you book.");
+  return { pro, con };
+}
 function check() {
   const j = judge(S.c), r = $("result");
-  for (const k of ["from", "to"]) $("c-" + k).classList.toggle("bad", !!S.c[k] && !place(S.c[k]));
-  if (!j) { r.innerHTML = "<p>Enter two different cities with their states, like Ocala, FL.</p>"; return; }
-  const at = Math.max(3, Math.min(97, 50 + (j.real / j.pm - 1) * 125));
-  r.innerHTML = (j.pay ? `<div class="verdict ${j.cls}">${j.word}</div><p>${usd(j.pay)} is ${pm$(j.real)} a mile with deadhead, ${Math.abs(j.diff * 100).toFixed(0)}% ${j.diff >= 0 ? "above" : "below"} the estimated market.</p>` : `<h2>Market is about ${usd(j.v)}</h2><p>Enter the broker's offer to get a verdict.</p>`) +
-    `<div class="gauge"><span class="dn" style="left:25%">${usd(j.v * .8)}</span><span class="dn" style="left:50%">${usd(j.v)}</span><span class="dn" style="left:75%">${usd(j.v * 1.2)}</span>${j.pay ? `<i style="left:${at}%"></i><span class="up" style="left:${Math.max(12, Math.min(88, at))}%">This offer</span>` : ""}</div>
-    <dl class="facts"><div><dt>Market per mile</dt><dd>${pm$(j.pm)}</dd></div><div><dt>Trip</dt><dd>${num(j.m)} mi</dd></div><div><dt>Ask first for</dt><dd>${usd(Math.round(j.v * 1.1 / 10) * 10)}</dd></div><div><dt>Next market</dt><dd class="${j.mk}">${j.mk}</dd></div><div><dt>Net after costs</dt><dd>${j.pay ? usd(j.pay - (j.m + (+S.c.dh || 0)) * costs().all) : "No offer yet"}</dd></div></dl>
-    <p class="dim small">The verdict covers price only. Check the appointment times and the driver's hours yourself.</p>`;
+  for (const k of ["from", "to"]) $("c-" + k).classList.toggle("bad", !!S.c[k] && !spot(S.c[k]));
+  if (!j) { r.innerHTML = "<p>Enter two different places, like GA and Dallas, TX.</p>"; return; }
+  const at = Math.max(3, Math.min(97, 50 + (j.real / j.pm - 1) * 125)), w = j.pay ? reasons(j, S.c) : null, ul = (t, l, c) => `<div><h3 class="${c}">${t}</h3><ul>${l.map(x => `<li>${esc(x)}</li>`).join("") || "<li>Nothing stands out.</li>"}</ul></div>`;
+  r.innerHTML = `<p class="dim">${j.a.name} to ${j.b.name}, ${num(j.m)} miles${S.c.broker ? ", " + esc(S.c.broker) : ""}</p>` + (j.pay ? `<div class="verdict ${j.cls}">${j.word}</div><p>${usd(j.pay)} is ${pm$(j.real)} a mile${+S.c.dh ? " with deadhead" : ""}. The market is about ${pm$(j.pm)}, or ${usd(j.v)}.</p>` : `<h2>Market is about ${usd(j.v)}</h2><p>Enter the broker's offer to get a verdict.</p>`) +
+    `<div class="gauge"><span class="dn" style="left:25%">${usd(j.v * .8)}</span><span class="dn" style="left:50%">${usd(j.v)}</span><span class="dn" style="left:75%">${usd(j.v * 1.2)}</span>${j.pay ? `<i style="left:${at}%"></i><span class="up" style="left:${Math.max(12, Math.min(88, at))}%">This offer</span>` : ""}</div>` +
+    (w ? `<div class="pc">${ul("Pluses", w.pro, "go")}${ul("Minuses", w.con, "no")}</div>` : "") +
+    `<p class="dim small">${j.a.whole || j.b.whole ? "A whole state is measured from the middle of its cities. Add the city for a closer number. " : ""}Market numbers are estimates and can be off by about 20%. Check the appointment times and the driver's hours yourself.</p>`;
 }
+/* "GA to Dallas TX 3500 dh 40 TQL" */
+function oneLine(t) {
+  const c = { from: "", to: "", eq: "dry-van", pay: "", dh: "", mi: "", broker: "" }; t = " " + t.replace(/\s+/g, " ").trim() + " ";
+  const take = (re, k) => { t = t.replace(re, (m, a) => { c[k] = a.replace(/,/g, ""); return " "; }); };
+  take(/\s(?:dh|deadhead)[\s:]*(\d+)(?:\s*mi(?:les)?)?(?=\s)/i, "dh"); take(/\s(\d+)\s*(?:dh|deadhead)(?=\s)/i, "dh"); take(/\s([\d,]+)\s*(?:miles|mile|mi)(?=\s)/i, "mi");
+  for (const [k, n] of [["reefer", "reefer"], ["flatbed", "flatbed"], ["step-deck", "step deck"]]) if (t.toLowerCase().includes(` ${n} `)) { c.eq = k; t = t.replace(new RegExp(` ${n} `, "i"), " "); }
+  const m = t.match(/\s\$?\s?(\d[\d,]*(?:\.\d+)?)\s?(k)?\s?\$?(?=\s)/i); let head = t, tail = "";
+  if (m) { c.pay = String(+m[1].replace(/,/g, "") * (m[2] ? 1000 : 1)); head = t.slice(0, m.index); tail = t.slice(m.index + m[0].length); }
+  const clean = x => x.trim().replace(/^(?:from|с|из|load|от)\s+/i, "").replace(/\s+(?:for|at|за|pays|rate)$/i, "").replace(/[,\s]+$/, ""), side = clean(head).split(/\s*(?:->|➜|→|–|—|>)\s*|\s+-\s+|\s+(?:to|до|в|на)\s+/i).map(clean).filter(Boolean);
+  c.from = side[0] || ""; c.to = side[1] || ""; c.broker = tail.trim().replace(/^(?:by|from|broker|от)\s+/i, "").slice(0, 60); return c;
+}
+document.querySelectorAll("[data-quick]").forEach(f => f.addEventListener("submit", e => {
+  e.preventDefault(); const i = f.querySelector("input"), c = oneLine(i.value), a = spot(c.from), b = spot(c.to), bad = !a ? c.from : !b ? c.to : ""; i.classList.toggle("bad", !a || !b);
+  if (!a || !b) return toast(bad ? `Can't find "${bad}". Try a city and state, like Dallas TX` : "Type it like this: GA to Dallas TX 3500");
+  S.c = { ...c, from: a.name, to: b.name }; $("q1").value = $("q2").value = i.value; fill(); save(); check(); location.hash = "check";
+}));
 on("offer", "input", () => { for (const k in S.c) if ($("c-" + k)) S.c[k] = $("c-" + k).value; save(); check(); });
 on("offer", "submit", e => { e.preventDefault(); const j = judge(S.c); if (!j || !j.pay) { toast("Enter two cities and the offer first"); return $("c-pay").focus(); } logit(S.c); });
-on("bookoffer", "click", () => { const j = judge(S.c); if (!j || !j.pay) return toast("Enter two cities and the offer first"); book({ from: j.a.name, to: j.b.name, pay: j.pay, mi: j.m }); });
+on("bookoffer", "click", () => { const j = judge(S.c); if (!j || !j.pay) return toast("Enter two cities and the offer first"); book({ from: j.a.whole ? "" : j.a.name, to: j.b.whole ? "" : j.b.name, pay: j.pay, mi: j.m }); $("l-broker").value = S.c.broker || ""; });
 const logit = c => { S.log.unshift({ ...c, at: Date.now() }); S.log = S.log.slice(0, 300); save(); log(); toast("Saved to the log"); };
 function log() {
   $("log").innerHTML = S.log.map((c, i) => { const j = judge(c); if (!j) return ""; const d = new Date(c.at);
-    return `<div class="item"><span><b>${esc(j.a.name)} to ${esc(j.b.name)}</b><br><span class="dim small">${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. ${usd(j.pay)} at ${pm$(j.real)}/mi, market ${usd(j.v)}</span></span><b class="${j.cls}">${j.word}</b><button data-del="${i}">Delete</button></div>`; }).join("") || `<p class="dim">Nothing saved yet. Check an offer and save it here.</p>`;
+    return `<div class="item"><span><b>${esc(j.a.name)} to ${esc(j.b.name)}</b> ${esc(c.broker)}<br><span class="dim small">${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. ${usd(j.pay)} at ${pm$(j.real)}/mi, market ${usd(j.v)}</span></span><b class="${j.cls}">${j.word}</b><button data-del="${i}">Delete</button></div>`; }).join("") || `<p class="dim">Nothing saved yet. Check an offer and save it here.</p>`;
 }
 on("log", "click", e => { const d = e.target.dataset.del; if (d) { S.log.splice(+d, 1); save(); log(); } });
 const sure = (bid, text, fn) => on(bid, "click", () => { const b = $(bid); if (b.dataset.sure) { delete b.dataset.sure; b.textContent = text; fn(); } else { b.dataset.sure = 1; b.textContent = "Tap again to clear"; setTimeout(() => { delete b.dataset.sure; b.textContent = text; }, 3000); } });

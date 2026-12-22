@@ -27,15 +27,25 @@
 <aside id="music" class="box" hidden aria-label="Music player">
  <div class="split" id="grip"><b id="trackname"></b><span class="bar"><button id="play" class="main">Play</button><button id="shrink">Small screen</button><button id="size" aria-label="Change screen size">Size</button><button id="shut">Hide</button></span></div>
  <div id="yt" hidden></div>
- <form id="tube"><label for="link">YouTube link or search<input id="link" autocomplete="off" placeholder="Paste a link, or type what to find"></label><button class="main">Go</button></form>
+ <div id="web" hidden></div>
+ <form id="tube"><label for="link">Search, or paste any link<input id="link" autocomplete="off" placeholder="Lofi beats, or a link from any site"></label><button class="main" id="goyt">YouTube</button><button type="button" id="gog">Google</button></form>
+ <div id="hits" hidden></div>
+ <form id="keybox" hidden>
+  <p><b>Turn on YouTube search inside the board</b></p>
+  <p class="small dim">YouTube only allows this with your own free key. You do this once, and the key stays in this browser.</p>
+  <ol class="steps small"><li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API in Google Cloud</a>, make a project and press Enable.</li><li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>, press Create credentials, then API key.</li><li>Paste the key here.</li></ol>
+  <label for="ytkey">API key<input id="ytkey" type="password" autocomplete="off"></label><div class="bar"><button class="main">Save key</button><button type="button" id="ytwin">Search in a window instead</button></div>
+ </form>
  <label for="track">Song<select id="track"></select></label>
  <p id="ytnote" class="small dim"><a id="ytlink" target="_blank" rel="noopener">Open on YouTube</a> <button id="droptube" type="button">Remove from my list</button></p>
  <label for="vol">Volume<input id="vol" type="range" min="0" max="100"></label>
+ <p class="small dim">Press the ` key, next to 1, to open or close this from anywhere.</p>
  <label for="own">Or play your own files<input id="own" type="file" accept="audio/*" multiple></label>
 </aside>
 
 <main>
  <section id="v-board">
+  <div class="box"><form class="quick" data-quick><label for="q1">Check a load in one line<input id="q1" autocomplete="off" placeholder="GA to Dallas TX 3500"></label><button class="main">Check</button></form></div>
   <div class="box">
    <div class="tabs"><span id="searches"></span><button id="savesearch">Save this search</button></div>
    <form id="search">
@@ -73,6 +83,7 @@
  </section>
 
  <section id="v-check" hidden>
+  <div class="box"><form class="quick" data-quick><label for="q2">Check a load in one line<input id="q2" autocomplete="off" placeholder="GA to Dallas TX 3500"></label><button class="main">Check</button></form><p class="dim small">Type two places and the price. You can add empty miles and the broker: Atlanta GA to Dallas TX 3500 dh 40 TQL</p></div>
   <div class="two">
    <form class="box grid" id="offer">
     <h2 class="full">Check one offer</h2>
@@ -82,6 +93,7 @@
     <label for="c-pay">Broker offers, $<input id="c-pay" type="number" min="0" inputmode="decimal"></label>
     <label for="c-dh">Deadhead miles<input id="c-dh" type="number" min="0" inputmode="numeric"></label>
     <label for="c-mi">Real trip miles<input id="c-mi" type="number" min="0" inputmode="numeric" placeholder="From Google Maps"></label>
+    <label for="c-broker">Broker<input id="c-broker" list="brokernames" autocomplete="off"></label>
     <div class="bar full"><button class="main">Save to log</button><button type="button" id="bookoffer">Book as my load</button></div>
    </form>
    <div class="box" id="result" aria-live="polite"></div>

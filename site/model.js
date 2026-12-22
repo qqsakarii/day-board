@@ -20,13 +20,21 @@ const place = t => {
   const m = t.match(/^(.*),\s*([A-Za-z ]+?)\s*$/); if (!m) return null;
   const st = stateOf(m[2]); return st ? known.get(norm(`${m[1]}, ${st}`)) || null : null;
 };
+/* forgiving version for quick checks: "Dallas TX", "Dallas", or a whole state (its middle) */
+function spot(t) {
+  t = (t || "").trim().replace(/[.,]+$/, ""); if (!t) return null; const p = place(t); if (p) return p;
+  let m = t.match(/^(.+?)[\s,]+([A-Za-z]{2})$/), c = m && place(`${m[1]}, ${m[2]}`); if (c) return c;
+  for (const s of codes) { const n = STATES[s][0].toLowerCase(); if (t.toLowerCase().endsWith(" " + n) && (c = place(t.slice(0, -n.length).replace(/[\s,]+$/, "") + ", " + s))) return c; }
+  const s = stateOf(t); if (s) { const l = city.filter(x => x.st === s), avg = k => l.reduce((a, x) => a + x[k], 0) / l.length; return { name: STATES[s][0], st: s, lat: avg("lat"), lon: avg("lon"), whole: true }; }
+  const q = norm(t), is = x => norm(x.name).split(",")[0] === q; return city.find(is) || allPlaces.find(is) || null;
+}
 /* text in a search box: "" is anywhere, "GA, FL" is states, otherwise one city */
 function where(t) {
   t = (t || "").trim(); if (!t) return { any: true };
   const c = place(t); if (c) return { city: c };
   const s = t.split(/[,;]/).map(x => x.trim()).filter(Boolean).map(stateOf);
   if (s.length && s.every(Boolean)) return { states: s };
-  const hit = allPlaces.find(p => norm(p.name).startsWith(norm(t) + ",")); return hit ? { city: hit } : { bad: true };
+  const hit = spot(t); return hit && !hit.whole ? { city: hit } : { bad: true };
 }
 
 const rad = Math.PI / 180;
@@ -52,7 +60,7 @@ const fresh = () => ({
   f: { ...blankF(), from: "Orlando, FL", min: "250" }, sort: ["pm", -1],
   searches: [{ name: "Out of Florida", f: { ...blankF(), from: "FL", min: "250" } }, { name: "Atlanta to Midwest", f: { ...blankF(), from: "Atlanta, GA", to: "IL, IN, OH, MI" } }],
   cost: { mpg: "6.5", fuel: "", driver: "0.70", other: "0.55" },
-  c: { from: "Phoenix, AZ", to: "Denver, CO", eq: "dry-van", pay: "2600", dh: "40", mi: "" },
+  c: { from: "Phoenix, AZ", to: "Denver, CO", eq: "dry-van", pay: "2600", dh: "40", mi: "", broker: "" },
   paste: "Example\nBaton Rouge, LA to Greenville, SC $2,400\nColumbus, OH to Albany, NY $1,500\nJoliet, IL to Houston, TX $3,600",
   log: [], loads: [], brokers: [], fav: {}, notes: {}, goal: "12000", vol: 40, song: "s0", tubes: [], size: 1, spot: null, solid: 50, still: false, hi: 0, best: 0, example: true,
   plan: [["Orlando, FL", "Atlanta, GA"], ["Atlanta, GA", "Chicago, IL"], ["Chicago, IL", "Newark, NJ"], ["Newark, NJ", "Charlotte, NC"]].map(([from, to]) => ({ from, to, pay: "" }))
@@ -71,4 +79,4 @@ function toast(t) { $("toast").textContent = t; $("toast").classList.add("on"); 
 const copy = (text, done) => { const no = () => toast("The browser blocked copying"); try { navigator.clipboard.writeText(text).then(() => toast(done), no); } catch (e) { no(); } };
 const table = rows => rows.map(r => r.map(x => String(x ?? "").replace(/[\t\n]/g, " ")).join("\t")).join("\n");
 const maps = (a, b) => `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(a)}&destination=${encodeURIComponent(b)}`;
-const verdict = d => d >= .05 ? ["Good price", "go"] : d >= -.1 ? ["Negotiate", "mid"] : ["Too low", "no"];
+const verdict = d => d >= .05 ? ["Good load", "go"] : d >= -.1 ? ["Average load", "mid"] : ["Bad load", "no"];
