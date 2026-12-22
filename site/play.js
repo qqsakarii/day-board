@@ -36,12 +36,13 @@ const SONGS = [
   { name: "Impostor Syndrome, Sidney Gish (slowed)", ids: ["HCLyN9QTHGM", "ieIqCtOagD4", "qCLG660XeZo"] },
   { name: "Eyes Without A Face, Billy Idol (slowed)", ids: ["XqYsbXJ1kVA", "Qr4TsrKGaS4", "C3DTM0-t-XM"] },
   { name: "On The Nature Of Daylight, Max Richter (1 hour)", ids: ["4QgtvSSBNj4", "InyT9Gyoz_o"] }];
+const box2 = $("music");
 let yt, ytReady, tryNo = 0, fails = 0, loaded = "";
 const mine = () => S.song[0] === "u", idx = () => +S.song.slice(1), isSong = () => !files.length && S.song[0] !== "t", loop = () => TRACKS[idx()];
 const cur = () => mine() ? S.tubes[idx()] : SONGS[idx()], songId = () => mine() ? cur().id : cur().ids[tryNo], key = () => mine() ? cur().list || cur().id : songId();
 const menu = () => { const o = (k, list) => list.map((x, i) => `<option value="${k}${i}">${esc(x.name)}</option>`).join(""); $("track").innerHTML = (S.tubes.length ? `<optgroup label="Added by you">${o("u", S.tubes)}</optgroup>` : "") + `<optgroup label="Playlist">${o("s", SONGS)}</optgroup><optgroup label="Quiet loops made for this site">${o("t", TRACKS)}</optgroup>`; $("track").value = S.song; };
 const level = () => { const v = (+S.vol || 0) / 100; audio.volume = v; if (out) out.gain.value = v * 1.4; if (yt && yt.setVolume) yt.setVolume(+S.vol); };
-const label = () => { $("play").textContent = playing ? "Pause" : "Play"; $("musicbtn").textContent = playing ? "Playing" : "YouTube and music"; const song = isSong(); $("trackname").textContent = files.length ? files[fi].name : song ? cur().name : loop().name;
+const label = () => { $("play").textContent = playing ? "Pause" : "Play"; $("musicbtn").textContent = "YouTube"; $("quick").hidden = !playing && !box2.classList.contains("dock"); $("quick").textContent = playing ? "Pause" : "Play"; $("quick").title = $("trackname").textContent; const song = isSong(); $("trackname").textContent = files.length ? files[fi].name : song ? cur().name : loop().name;
   $("ytnote").hidden = !song; $("droptube").hidden = !song || !mine(); if (song) $("ytlink").href = mine() && cur().list ? "https://www.youtube.com/playlist?list=" + cur().list : "https://www.youtube.com/watch?v=" + songId(); $("yt").hidden = !song || !yt; $("shrink").hidden = !song || !yt; };
 const api = () => ytReady ||= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = () => { ytReady = null; s.remove(); no(new Error("blocked")); }; window.onYouTubeIframeAPIReady = ok; document.head.append(s); });
 function cue() { if (loaded === key()) return yt.playVideo(); loaded = key(); if (mine() && cur().list) yt.loadPlaylist({ listType: "playlist", list: cur().list }); else yt.loadVideoById(songId()); }
@@ -92,17 +93,19 @@ $("track").onchange = e => { const was = playing; stop(); files = []; audio.remo
 $("own").onchange = e => { stop(); files = [...e.target.files]; fi = 0; audio.removeAttribute("src"); if (files.length) start(); };
 audio.onended = () => { URL.revokeObjectURL(audio.src); fi = (fi + 1) % files.length; audio.src = URL.createObjectURL(files[fi]); start(); };
 /* small screen: stays over the board, can be dragged and resized */
-const box2 = $("music"), W = [260, 380, 560], isMini = () => box2.classList.contains("mini");
+const W = [260, 380, 560], isMini = () => box2.classList.contains("mini");
 function put() { if (!isMini() || !S.spot) { box2.style.left = box2.style.top = box2.style.right = box2.style.bottom = ""; return; } const x = Math.max(8, Math.min(innerWidth - box2.offsetWidth - 8, S.spot[0])), y = Math.max(8, Math.min(innerHeight - box2.offsetHeight - 8, S.spot[1])); Object.assign(box2.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto" }); }
-function panel(open, small) { const mini = !open && isSong() && !!yt && (playing || small); box2.classList.toggle("mini", mini); box2.hidden = !open && !mini; box2.style.setProperty("--w", W[S.size] + "px"); $("musicbtn").setAttribute("aria-expanded", open); if (open) view(false); put(); }
+function panel(open, small) { const mini = !open && isSong() && !!yt && (playing || small); box2.classList.remove("dock"); box2.classList.toggle("mini", mini); box2.hidden = !open && !mini; box2.style.setProperty("--w", W[S.size] + "px"); $("musicbtn").setAttribute("aria-expanded", open); if (open) view(false); put(); }
 $("shrink").onclick = () => panel(false, true);
 $("size").onclick = () => { S.size = ((+S.size || 0) + 1) % 3; save(); panel(false, true); };
-$("shut").onclick = () => { stop(); panel(false); };
+/* Hide parks the player under the page, like any embedded video, so it keeps playing and covers nothing */
+$("shut").onclick = () => { panel(false, true); box2.classList.remove("mini"); box2.classList.add("dock"); put(); label(); toast("Still playing. Pause is at the top, the video is at the bottom of the page"); };
+$("quick").onclick = () => playing ? stop() : start();
 $("grip").onpointerdown = e => { if (!isMini() || e.target.closest("button")) return; const r = box2.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top, g = $("grip"); g.setPointerCapture(e.pointerId); $("yt").style.pointerEvents = "none"; g.onpointermove = m => { S.spot = [m.clientX - dx, m.clientY - dy]; put(); }; g.onpointerup = g.onpointercancel = () => { g.onpointermove = g.onpointerup = g.onpointercancel = null; $("yt").style.pointerEvents = ""; save(); }; };
 addEventListener("resize", put);
 const view = open => { $("view").hidden = !open; $("viewbtn").setAttribute("aria-expanded", open); };
-$("musicbtn").onclick = () => panel(box2.hidden || isMini());
-$("viewbtn").onclick = () => { const o = $("view").hidden; if (o) panel(false); view(o); };
+$("musicbtn").onclick = () => panel(box2.hidden || isMini() || box2.classList.contains("dock"));
+$("viewbtn").onclick = () => { const o = $("view").hidden; if (o && !box2.classList.contains("dock")) panel(false); view(o); };
 
 /* ---------- moving background ---------- */
 const bg = $("bg");

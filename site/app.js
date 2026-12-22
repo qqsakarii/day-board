@@ -216,14 +216,6 @@ on("book", "click", e => { const d = e.target.dataset.del; if (d) drop("brokers"
 $("steps").innerHTML = ["Look up the MC number at FMCSA. The authority must be active.", "Call the phone number listed at FMCSA, not only the one in the email.", "Ask for weight, commodity, live or drop, and both appointment times.", "Check that the driver has the hours to make them.", "Agree on detention, layover and TONU before you say yes.", "Read the rate con. Every number must match the call.", "Send the driver only after the rate con is signed."].map(t => `<li>${t}</li>`).join("");
 
 /* ---------- market ---------- */
-const TILES = ["..........ME", ".........VT NH", "WA ID MT ND MN IL WI MI NY RI MA", "OR NV WY SD IA IN OH PA NJ CT", "CA UT CO NE MO KY WV VA MD DE", ".AZ NM KS AR TN NC SC", "...OK LA MS AL GA", "...TX....FL"], pos = [];
-TILES.forEach((r, y) => { let x = 0; for (const t of r.match(/\.|[A-Z]{2}/g)) { if (t !== ".") pos.push([t, x, y]); x++; } });
-function map() {
-  const k = +$("m-dir").value, v = codes.map(s => STATES[s][k]), lo = Math.min(...v), hi = Math.max(...v);
-  $("map").innerHTML = pos.map(([s, x, y]) => { const n = STATES[s][k], p = .08 + .87 * (n - lo) / (hi - lo); return `<button data-s="${s}" style="grid-area:${y + 1}/${x + 1};background:rgba(255,255,255,${p.toFixed(2)});color:${p > .42 ? "#0c0d0f;text-shadow:none" : "#fff"}" aria-label="${STATES[s][0]}, ${pm$(n)} a mile">${s}<small>${n.toFixed(2)}</small></button>`; }).join("");
-}
-$("m-dir").onchange = map;
-on("map", "click", e => { const b = e.target.closest("[data-s]"); if (!b) return; const out = $("m-dir").value === "1"; S.f = { ...S.f, from: out ? b.dataset.s : "", to: out ? "" : b.dataset.s }; fill(); rerun(); location.hash = "board"; });
 $("regions").innerHTML = REGIONS.map(([n, v, w]) => `<div class="reg"><span>${esc(n)}</span><b style="width:${v / REGIONS[0][1] * 100}%"></b><strong>${pm$(v)}</strong><span class="${w < 0 ? "no" : "go"} small">${w < 0 ? "-" : "+"}$${Math.abs(w).toFixed(2)}</span></div>`).join("");
 const day = (t, o = { month: "long", day: "numeric", year: "numeric" }) => new Date(t + "T12:00:00").toLocaleDateString("en-US", o);
 const facts = { index: day(META.index + "-01", { month: "long", year: "numeric" }), week: day(META.dat.week), avg: pm$(META.dat.avg), checked: day(META.checked), diesel: "$" + META.diesel[0].toFixed(3), dweek: day(META.diesel[1]) };
@@ -231,16 +223,19 @@ document.querySelectorAll("[data-m]").forEach(e => e.textContent = facts[e.datas
 
 $("termlist").innerHTML = [["RPM", "Rate per mile. Total rate divided by miles. Count the empty miles too."], ["DH-O and DH-D", "Deadhead at origin and at destination. Empty miles to the pickup, and from the drop to where you want to be."], ["Rate con", "Rate confirmation. The signed deal for one load. Match every number before the truck rolls."], ["BOL", "Bill of lading. The driver gets it at pickup. It lists the freight."], ["POD", "Proof of delivery. The signed paper that gets you paid."], ["Detention", "Pay for waiting at the dock, often after 2 free hours. Get it written on the rate con."], ["Layover", "Pay when the driver is held overnight because of the shipper or receiver."], ["TONU", "Truck ordered, not used. A fee when the load cancels after you sent the truck."], ["Lumper", "A paid unloading crew. Keep the receipt so the broker pays it back."], ["FCFS", "First come, first served. Arrive any time inside the window."], ["Drop and hook", "Leave one trailer and take another. Saves hours compared with a live load."], ["MC number", "The broker's or carrier's authority number. Look it up at FMCSA before you book."], ["Double brokering", "Someone resells your load without permission. A common way to not get paid."], ["HOS", "Hours of service. 11 driving hours a shift, then 10 off. 70 on-duty hours in 8 days."], ["Triangle", "A way home through a third city when the straight return pays badly."], ["FAK", "Freight of all kinds. Mixed goods at one rate."]].map(([t, d]) => `<div><h3>${t}</h3><p>${d}</p></div>`).join("");
 
+/* the map asks the board to open a search */
+window.searchFor = (from, to) => { S.f = { ...blankF(), eq: S.f.eq, from, to }; fill(); rerun(); location.hash = "board"; };
+
 /* ---------- views ---------- */
 const views = ["board", "check", "planner", "loads", "brokers", "market", "terms"];
 function route() {
   const h = location.hash.slice(1), v = views.includes(h) ? h : "board"; for (const x of views) $("v-" + x).hidden = x !== v;
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  const a = document.querySelector("nav a[aria-current]"); a.parentNode.scrollLeft = a.offsetLeft - a.parentNode.offsetLeft - 16; if (v === "brokers") brokers(); scrollTo(0, 0);
+  const a = document.querySelector("nav a[aria-current]"); a.parentNode.scrollLeft = a.offsetLeft - a.parentNode.offsetLeft - 16; if (v === "brokers") brokers(); if (v === "market" && window.drawMap) drawMap(); scrollTo(0, 0);
 }
 addEventListener("hashchange", route);
 addEventListener("claude:export", e => e.detail.setRows("#rows", lanes.map(l => ({ Origin: l.a.name, Destination: l.b.name, Miles: String(l.m), Rate: usd(l.v), "Per mile": pm$(l.pm), Market: l.mk }))));
-function draw() { fill(); kfill(); tabs(); $("paste").value = S.paste; $("goal").value = S.goal; board(); check(); pasted(); log(); plan(); loads(); brokers(); map(); }
+function draw() { fill(); kfill(); tabs(); $("paste").value = S.paste; $("goal").value = S.goal; board(); check(); pasted(); log(); plan(); loads(); brokers(); }
 function start(d) {
   let old = d && d.plan ? d : null;
   try { old = old || JSON.parse(localStorage.getItem(KEY)); if (!old) { const o = JSON.parse(localStorage.getItem("neon-day-board-1")); if (o) old = { log: o.log, plan: o.plan, example: o.example }; } } catch (e) {}

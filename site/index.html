@@ -14,9 +14,9 @@
  <div class="top">
   <h1>Day board</h1>
   <nav aria-label="Views">
-   <a href="#board">Search loads</a><a href="#check">Check offers</a><a href="#planner">Week planner</a><a href="#loads">My loads</a><a href="#brokers">Brokers</a><a href="#market">Market</a><a href="#terms">Terms</a>
+   <a href="#board">Search loads</a><a href="#check">Check offers</a><a href="#planner">Week planner</a><a href="#loads">My loads</a><a href="#brokers">Brokers</a><a href="#market">USA map</a><a href="#terms">Terms</a>
   </nav>
-  <div class="tools"><button id="viewbtn" aria-expanded="false" aria-controls="view">View</button><button id="musicbtn" aria-expanded="false" aria-controls="music">YouTube and music</button><button id="gamebtn">Game</button></div>
+  <div class="tools"><button id="viewbtn" aria-expanded="false" aria-controls="view">View</button><button id="quick" hidden>Pause</button><button id="musicbtn" aria-expanded="false" aria-controls="music">YouTube</button><button id="gamebtn">Game</button></div>
  </div>
 </header>
 
@@ -25,7 +25,7 @@
  <button id="still">Pause video</button>
 </aside>
 <aside id="music" class="box" hidden aria-label="Music player">
- <div class="split" id="grip"><b id="trackname"></b><span class="bar"><button id="play" class="main">Play</button><button id="shrink">Small screen</button><button id="size" aria-label="Change screen size">Size</button><button id="shut" aria-label="Close player">×</button></span></div>
+ <div class="split" id="grip"><b id="trackname"></b><span class="bar"><button id="play" class="main">Play</button><button id="shrink">Small screen</button><button id="size" aria-label="Change screen size">Size</button><button id="shut">Hide</button></span></div>
  <div id="yt" hidden></div>
  <form id="tube"><label for="link">YouTube link or search<input id="link" autocomplete="off" placeholder="Paste a link, or type what to find"></label><button class="main">Go</button></form>
  <label for="track">Song<select id="track"></select></label>
@@ -135,8 +135,12 @@
  </section>
 
  <section id="v-market" hidden>
-  <div class="box"><div class="split"><div><h2>Where trucks get paid</h2><p class="dim">Average dry van $/mile with fuel, 750-mile haul, <span data-m="index"></span>. Pick a state to see its lanes.</p></div>
-   <label for="m-dir" class="m">Show<select id="m-dir"><option value="1">Leaving the state</option><option value="2">Going into the state</option></select></label></div><div id="map"></div></div>
+  <div class="box">
+   <div class="split"><div><h2>USA map</h2><p class="dim" id="mapnote"></p></div>
+    <span class="bar"><label for="m-dir">Color by<select id="m-dir"><option value="1">Rate leaving the state</option><option value="2">Rate going in</option><option value="3">Next load market</option></select></label>
+    <label for="m-state">State<select id="m-state"></select></label><label class="tick" for="m-mine"><input id="m-mine" type="checkbox" checked>My routes</label></span></div>
+   <div class="mapgrid"><div id="mapwrap"><svg id="usa" viewBox="0 0 1030 610" role="img" aria-label="Map of the 48 states with average rates"></svg></div><div id="mapinfo" aria-live="polite"></div></div>
+  </div>
   <div class="box"><h2>DAT weekly rates by origin</h2><p class="dim">Dry van linehaul, no fuel, week ending <span data-m="week"></span>. National average <span data-m="avg"></span>. <a id="datlink" href="https://www.dat.com/blog">DAT Dry Van Report</a></p><div id="regions"></div></div>
  </section>
 
@@ -161,6 +165,8 @@
 <script src="places.js"></script>
 <script src="model.js"></script>
 <script src="app.js"></script>
+<script src="usmap.js"></script>
+<script src="map.js"></script>
 <script src="play.js"></script>
 </body>
 </html>
