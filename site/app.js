@@ -103,7 +103,7 @@ function reasons(j, c) {
   if (j.diff >= .05) pro.push(`Pays ${pct}% above the market average.`); else if (j.diff >= -.1) (j.diff < 0 ? con : pro).push(pct ? `Pays ${pct}% ${j.diff < 0 ? "below" : "above"} the market average. Ask for ${ask}.` : `Pays the market average. Ask for ${ask}.`); else con.push(`Pays ${pct}% below the market average. Ask for ${ask}.`);
   if (j.diff > .35) con.push("Far above market. Ask why: heavy, extra stops, tight times, team only, or a fake broker.");
   if (net < 0) con.push(`Loses ${usd(-net)} after fuel, driver and other costs.`); else (day >= 300 ? pro : con).push(`Leaves ${usd(net)} after costs, ${usd(day)} a day.`);
-  if (j.mk === "Strong") pro.push(`${st} pays well for the next load.`); if (j.mk === "Weak") con.push(`${st} pays badly for the next load. Find the way out first.`);
+  if (j.mk === "Strong") pro.push(`${st} pays well for the next load.`); if (j.mk === "Thin") con.push(`${st} has few loads. Have the next one lined up before you go.`); if (j.mk === "Weak") con.push(`${st} pays badly for the next load. Find the way out first.`);
   if (dh > j.m * .15) con.push(`${num(dh)} empty miles is a lot for a ${num(j.m)}-mile trip.`); else if (dh && dh <= 75) pro.push(`Only ${num(dh)} empty miles.`);
   const back = lane(j.b, j.a, 0, eq), all = (j.pay + back.v) / (j.m + dh + back.m); (all >= k * 1.3 ? pro : con).push(`With an average load straight back, the round trip makes ${pm$(all)} a mile. Your cost is ${pm$(k)}.`);
   if (j.m < 250) con.push("Short trip. Loading and unloading can eat the whole day.");

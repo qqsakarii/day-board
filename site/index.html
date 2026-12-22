@@ -63,7 +63,7 @@
      <label for="f-rate">Min rate, $<input id="f-rate" type="number" min="0" step="100" inputmode="numeric"></label>
      <label for="f-rpm">Min $/mile<input id="f-rpm" type="number" min="0" step="0.1" inputmode="decimal"></label>
      <label for="f-days">Max days<input id="f-days" type="number" min="1" inputmode="numeric" placeholder="Any"></label>
-     <label for="f-mk">Delivers into<select id="f-mk"><option value="">Any market</option><option>Strong</option><option>Average</option><option>Weak</option></select></label>
+     <label for="f-mk">Delivers into<select id="f-mk"><option value="">Any market</option><option>Strong</option><option>Average</option><option>Weak</option><option>Thin</option></select></label>
      <label class="tick" for="f-fav"><input id="f-fav" type="checkbox">Starred only</label>
     </div>
    </form>
@@ -184,8 +184,8 @@
 </main>
 
 <footer><div class="box">
- <p><b>Last checked <span data-m="checked"></span>.</b> US diesel averages <span data-m="diesel"></span> a gallon, week of <span data-m="dweek"></span>. Lane rates change when Lane Cost releases a new month, DAT regions once a week.</p>
- <p>These are estimated average rates, not open loads. They use the <a href="https://lanecost.com">Lane Cost</a> index for <span data-m="index"></span>, adjusted to 34 real dry van offers from December 2026. The estimate missed those offers by about 20% on average, so each range is plus or minus 20%. Other truck types use the dry van rate times a national ratio and were not checked against real offers.</p>
+ <p><b>Last checked <span data-m="checked"></span>.</b> US diesel averages <span data-m="diesel"></span> a gallon, week of <span data-m="dweek"></span>. State and lane rates change when DAT publishes its weekly report.</p>
+ <p>These are estimated average rates, not open loads. The level comes from the <a href="https://www.dat.com/blog">DAT weekly report</a> for each region plus fuel. Differences between lanes come from the <a href="https://lanecost.com">Lane Cost</a> index for <span data-m="index"></span>. Checked against 34 real dry van offers from December 2026, the estimate missed by about 18% on average, so each range is plus or minus 20%. DAT does not publish figures for every state or list which states make up a region, so some states are our estimate. Reefer and flatbed use DAT national rates. The other truck types use a national ratio and were not checked against real offers.</p>
  <p>Miles are approximate and run low through the western mountains. Confirm the lane in DAT RateView before you book. This site is not connected to DAT. City list from <a href="https://www.geonames.org">GeoNames</a>.</p>
 </div></footer>
 

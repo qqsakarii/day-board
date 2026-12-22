@@ -5,7 +5,8 @@ const usd = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("
 const num = n => Math.round(n).toLocaleString("en-US");
 const pm$ = n => (n < 0 ? "-$" : "$") + Math.abs(n).toFixed(2);
 const codes = Object.keys(STATES);
-const market = s => STATES[s][3] >= 8 ? "Strong" : STATES[s][3] <= -12 ? "Weak" : "Average";
+/* Thin: few loads to pick from, whatever the rate. States without a DAT figure are never called strong or weak */
+const market = s => STATES[s][6] === 2 ? "Thin" : STATES[s][6] ? "Average" : STATES[s][3] >= 6 ? "Strong" : STATES[s][3] <= -6 ? "Weak" : "Average";
 const EQ = { "dry-van": "Van", reefer: "Reefer", flatbed: "Flatbed", "step-deck": "Step deck", "power-only": "Power only", hotshot: "Hotshot", "box-truck": "Box truck" };
 
 const city = CITIES.map(([n, st, lat, lon]) => ({ name: `${n}, ${st}`, st, lat, lon }));
@@ -44,7 +45,7 @@ function miles(a, b) {
 }
 function perMile(a, b, m) {
   const l = Math.log(Math.max(m, 25));
-  return Math.exp(MODEL.c0 + MODEL.c1 * (STATES[a.st][4] + STATES[b.st][5] + MODEL.poly.reduce((t, c, i) => t + c * l ** i, 0)));
+  return Math.exp(MODEL.c0 + STATES[a.st][4] + MODEL.c1 * (STATES[b.st][5] + MODEL.poly.reduce((t, c, i) => t + c * l ** i, 0)));
 }
 function lane(a, b, own, eq = "dry-van") {
   const m = Math.max(1, own || miles(a, b)), v = Math.round(m * perMile(a, b, m) * META.equip[eq] / 10) * 10;
