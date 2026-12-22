@@ -172,10 +172,10 @@
 
  <section id="v-market" hidden>
   <div class="box">
-   <div class="split"><div><h2>USA map</h2><p class="dim" id="mapnote"></p></div>
-    <span class="bar"><label for="m-dir">Color by<select id="m-dir"><option value="1">Rate leaving the state</option><option value="2">Rate going in</option><option value="3">Next load market</option></select></label>
+   <div class="split"><div><h2>USA map</h2><p class="dim" id="mapnote" aria-live="polite"></p></div>
+    <span class="bar"><label for="m-dir">Color by<select id="m-dir"><option value="1">Rate leaving the state</option><option value="2">Rate going in</option><option value="3">Next load market</option><option value="4">Loads out of one state</option><option value="5">Loads into one state</option></select></label>
     <label for="m-state">State<select id="m-state"></select></label><label class="tick" for="m-mine"><input id="m-mine" type="checkbox" checked>My routes</label></span></div>
-   <div class="mapgrid"><div id="mapwrap"><svg id="usa" viewBox="0 0 1030 610" role="img" aria-label="Map of the 48 states with average rates"></svg></div><div id="mapinfo" aria-live="polite"></div></div>
+   <div class="mapgrid"><div id="mapwrap"><svg id="usa" viewBox="0 0 1030 610" role="img" aria-label="Map of the 48 states with average rates"></svg></div><div id="mapinfo"></div></div>
   </div>
   <div class="box"><h2>DAT weekly rates by origin</h2><p class="dim">Dry van linehaul, no fuel, week ending <span data-m="week"></span>. National average <span data-m="avg"></span>. <a id="datlink" href="https://www.dat.com/blog">DAT Dry Van Report</a></p><div id="regions"></div></div>
  </section>
