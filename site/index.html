@@ -2,156 +2,157 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Neon day board</title>
-<meta name="claude:search" content="A dry van load board for truck dispatchers with estimated market rates between 147 US cities. Search lanes by origin and destination, check a broker's offer against the market, plan a solo driver's week with gross and hours, and see rates by state on a tile map. Dark neon red and cyan look with a truck on a night highway. Also: freight rate checker, lane rates, dispatch trainer.">
+<title>Day board</title>
+<meta name="claude:search" content="A load board for truck dispatchers with estimated market rates between 147 US cities. Search any city with deadhead radius and truck type, see profit per lane, round trips, check broker offers one by one or by pasting a whole message, plan a driver's week, track booked loads and keep a broker book. White tables over blurred manga artwork, with a music player and two mini games. Also: freight rate checker, dispatch trainer, lane rates.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
-<style>
-:root{color-scheme:dark;--bg:#07050d;--panel:rgba(10,7,18,.8);--solid:#0f0b1a;--line:#33243f;--ink:#f6f1fa;--dim:#b8abc4;--cyan:#3df0ff;--red:#ff3b6b;--go:#4dffb0;--mid:#ffd84d}
-*{box-sizing:border-box;min-width:0}
-html{background:var(--bg)}
-body{margin:0;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(7,5,13,0),rgba(7,5,13,.35)),url(background.jpg) 62% 0/cover}
-h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
-h1{font-size:40px;text-shadow:0 0 22px #07050d,0 0 6px #07050d}
-h2{font-size:32px}h3{font-size:22px}
-p{margin:0;max-width:80ch}h2+p{margin-top:6px}a{color:var(--cyan)}
-header,main,footer{max-width:1240px;margin:auto;padding-inline:max(16px,2.5vw)}
-header{padding-top:22px;min-height:clamp(150px,36vh,340px);display:flex;flex-wrap:wrap;gap:14px 32px;align-items:end;align-content:end;justify-content:space-between}
-nav{display:flex;gap:4px;overflow-x:auto;background:var(--panel);border-radius:8px;padding:4px}
-nav a{flex:none;padding:10px 16px;border-radius:6px;color:var(--ink);text-decoration:none;font-weight:600}
-nav a:hover{background:#251933}
-nav a[aria-current]{background:var(--red);color:#14020a;box-shadow:0 0 18px rgba(255,59,107,.65)}
-main{padding-block:22px 40px}
-section[hidden]{display:none}
-section{display:grid;gap:16px}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
-form,.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
-label{display:grid;gap:4px;font-size:14px;color:var(--dim);flex:1 1 150px}
-select,input{width:100%;height:44px;font:500 16px Barlow,sans-serif;color:var(--ink);background:var(--solid);border:1px solid #51395f;border-radius:6px;padding:0 10px}
-button{height:44px;font:600 16px Barlow,sans-serif;color:var(--ink);background:#251933;border:1px solid #51395f;border-radius:6px;padding:0 16px;cursor:pointer;white-space:nowrap}
-button:hover{border-color:var(--cyan)}
-button.main{background:var(--cyan);border-color:var(--cyan);color:#03191c;box-shadow:0 0 16px rgba(61,240,255,.45)}
-button:disabled{opacity:.4;cursor:default}
-:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
-.dim{color:var(--dim)}.small{font-size:14px}
-/* board */
-#rows{padding:0;overflow:hidden}
-.head,.row{display:grid;grid-template-columns:104px 84px 84px minmax(0,1.3fr) minmax(0,1.3fr) 140px 92px 164px;gap:12px;align-items:center;padding:0 16px}
-.head{height:44px;font-size:14px;font-weight:600;color:var(--dim);background:#191124}
-.row{min-height:58px;border-top:1px solid var(--line)}
-.row:hover{background:#1c1229}
-.rate{font:700 25px/1 "Barlow Condensed",sans-serif;color:var(--cyan);text-shadow:0 0 14px rgba(61,240,255,.55)}
-.acts{display:flex;gap:6px;justify-content:end}
-.acts button{padding:0 12px;font-size:15px}
-.Strong{color:var(--go)}.Average{color:var(--mid)}.Weak{color:var(--red)}
-.pager{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-/* check */
-.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px}
-.verdict{font:700 52px/1 "Barlow Condensed",sans-serif;text-shadow:0 0 24px currentColor}
-.go{color:var(--go)}.mid{color:var(--mid)}.no{color:var(--red)}
-.gauge{position:relative;height:16px;margin:46px 0 34px;border-radius:8px;background:linear-gradient(90deg,#7d1638,#8a6d12 48%,#12805a)}
-.gauge i{position:absolute;top:-7px;width:4px;height:30px;margin-left:-2px;background:var(--ink);border-radius:2px;box-shadow:0 0 12px var(--ink)}
-.gauge span{position:absolute;font-size:14px;white-space:nowrap;transform:translateX(-50%)}
-.gauge .up{bottom:28px;font-weight:600}.gauge .dn{top:26px;color:var(--dim)}
-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px;margin:0}
-dt{font-size:14px;color:var(--dim)}dd{margin:0;font:600 26px/1.1 "Barlow Condensed",sans-serif}
-.list{display:grid}
-.item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-/* plan */
-.leg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 120px 90px 80px auto;gap:10px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
-#legs{margin-top:14px}.leg label{flex:none}.leg output{height:44px;display:flex;align-items:center}
-.gap{font-size:14px;color:var(--mid);padding-bottom:8px}
-.hours{height:14px;border-radius:7px;background:#251933;overflow:hidden}.hours i{display:block;height:100%;background:var(--cyan);box-shadow:0 0 14px var(--cyan)}
-/* market */
-#map{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
-#map button{height:auto;aspect-ratio:1/.86;padding:0;border:0;border-radius:5px;display:grid;place-content:center;font:700 17px/1.1 "Barlow Condensed",sans-serif}
-#map small{font:500 14px/1 Barlow,sans-serif}
-#map button:hover{outline:2px solid var(--ink)}
-.reg{display:grid;grid-template-columns:170px minmax(0,1fr) 56px 60px;gap:10px;align-items:center;padding:7px 0}
-.reg b{height:16px;border-radius:3px;background:var(--red);box-shadow:0 0 12px rgba(255,59,107,.5)}
-.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px 28px}
-.terms h3{color:var(--cyan)}
-footer{padding-block:0 32px}footer .box{display:grid;gap:8px;font-size:15px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--cyan);color:#03191c;font-weight:600;padding:12px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s}
-#toast.on{opacity:1}
-@media(max-width:900px){
- .head{display:none}
- .row{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 16px}
- .row .o{grid-area:1/1}.row .d{grid-area:2/1}.row .rate{grid-area:1/2;text-align:right}.row .pm{grid-area:2/2;text-align:right}
- .row .tr{grid-area:3/1}.row .rg{grid-area:3/2;text-align:right}.row .mk{grid-area:4/1}.row .acts{grid-area:4/2}
- .row .o::before{content:"From "}.row .d::before{content:"To "}.row .mk::before{content:"Next market: ";color:var(--dim)}
- .row .o::before,.row .d::before{color:var(--dim);font-weight:400}
- .two{grid-template-columns:minmax(0,1fr)}
- .leg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-}
-@media(max-width:600px){
- form label{flex-basis:calc(50% - 6px)}h1{font-size:34px}
- #map{gap:2px}#map small{display:none}#map button{font-size:14px;aspect-ratio:1}
- .reg{grid-template-columns:112px minmax(0,1fr) 46px;font-size:14px}.reg span:last-child{display:none}
-}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
- <h1>Neon day board</h1>
- <nav aria-label="Views">
-  <a href="#board">Load board</a><a href="#check">Offer check</a><a href="#planner">Week planner</a><a href="#market">Market map</a><a href="#terms">Terms</a>
- </nav>
+ <div class="top">
+  <h1>Day board</h1>
+  <nav aria-label="Views">
+   <a href="#board">Search loads</a><a href="#check">Check offers</a><a href="#planner">Week planner</a><a href="#loads">My loads</a><a href="#brokers">Brokers</a><a href="#market">Market</a><a href="#terms">Terms</a>
+  </nav>
+  <div class="tools"><button id="musicbtn" aria-expanded="false" aria-controls="music">Music</button><button id="gamebtn">Game</button></div>
+ </div>
 </header>
+
+<aside id="music" class="box" hidden aria-label="Music player">
+ <div class="split"><b id="trackname">Midnight dock</b><button id="play" class="main">Play</button></div>
+ <label for="track">Track<select id="track"><option value="0">Midnight dock (slow)</option><option value="1">Rain on I-75 (soft)</option><option value="2">Fast lane (upbeat)</option></select></label>
+ <label for="vol">Volume<input id="vol" type="range" min="0" max="100"></label>
+ <label for="own">Or play your own files<input id="own" type="file" accept="audio/*" multiple></label>
+</aside>
+
 <main>
  <section id="v-board">
-  <form class="box" id="search">
-   <label for="f-from">Origin<select id="f-from"></select></label>
-   <label for="f-to">Destination<select id="f-to"></select></label>
-   <label for="f-min">Trip, min miles<input id="f-min" type="number" min="0" step="50" inputmode="numeric"></label>
-   <label for="f-max">Trip, max miles<input id="f-max" type="number" min="0" step="50" inputmode="numeric" placeholder="No limit"></label>
-   <label for="f-mk">Delivers into<select id="f-mk"><option value="">Any market</option><option>Strong</option><option>Average</option><option>Weak</option></select></label>
-   <label for="f-sort">Sort by<select id="f-sort"><option value="pm">Rate per mile</option><option value="v">Total rate</option><option value="day">Rate per day</option><option value="m">Shortest trip</option></select></label>
-   <button type="button" id="swap">Swap</button><button type="button" id="reset">Reset</button>
-  </form>
-  <div class="box" id="rows"></div>
-  <div class="pager box"><span id="count" aria-live="polite"></span><span class="bar"><button id="prev">Previous</button><button id="next">Next</button></span></div>
+  <div class="box">
+   <div class="tabs"><span id="searches"></span><button id="savesearch">Save this search</button></div>
+   <form id="search">
+    <label for="f-from" class="w">Origin<input id="f-from" list="places" placeholder="City, state or GA, FL" autocomplete="off"></label>
+    <label for="f-dho" class="n">DH-O, mi<input id="f-dho" type="number" min="0" step="25" inputmode="numeric"></label>
+    <button type="button" id="swap" aria-label="Swap origin and destination">Swap</button>
+    <label for="f-to" class="w">Destination<input id="f-to" list="places" placeholder="Anywhere" autocomplete="off"></label>
+    <label for="f-dhd" class="n">DH-D, mi<input id="f-dhd" type="number" min="0" step="25" inputmode="numeric"></label>
+    <label for="f-eq" class="m">Truck<select id="f-eq"></select></label>
+    <button type="button" id="more" aria-expanded="false" aria-controls="filters">More filters</button>
+    <button type="button" id="reset">Reset</button>
+    <div id="filters" hidden>
+     <label for="f-min">Min miles<input id="f-min" type="number" min="0" step="50" inputmode="numeric"></label>
+     <label for="f-max">Max miles<input id="f-max" type="number" min="0" step="50" inputmode="numeric" placeholder="No limit"></label>
+     <label for="f-rate">Min rate, $<input id="f-rate" type="number" min="0" step="100" inputmode="numeric"></label>
+     <label for="f-rpm">Min $/mile<input id="f-rpm" type="number" min="0" step="0.1" inputmode="decimal"></label>
+     <label for="f-days">Max days<input id="f-days" type="number" min="1" inputmode="numeric" placeholder="Any"></label>
+     <label for="f-mk">Delivers into<select id="f-mk"><option value="">Any market</option><option>Strong</option><option>Average</option><option>Weak</option></select></label>
+     <label class="tick" for="f-fav"><input id="f-fav" type="checkbox">Starred only</label>
+    </div>
+   </form>
+  </div>
+  <div class="box flush">
+   <div class="split pad"><span id="count" aria-live="polite"></span><span class="bar"><button id="costbtn" aria-expanded="false" aria-controls="costs">Truck costs</button><button id="copycsv">Copy as table</button></span></div>
+   <form id="costs" class="pad" hidden>
+    <label for="k-mpg">Miles per gallon<input id="k-mpg" type="number" min="1" step="0.1" inputmode="decimal"></label>
+    <label for="k-fuel">Diesel, $/gal<input id="k-fuel" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    <label for="k-driver">Driver, $/mile<input id="k-driver" type="number" min="0" step="0.05" inputmode="decimal"></label>
+    <label for="k-other">Other, $/mile<input id="k-other" type="number" min="0" step="0.05" inputmode="decimal"></label>
+    <p class="dim" id="costline"></p>
+   </form>
+   <div id="rows"></div>
+   <div class="split pad"><span id="pageno"></span><span class="bar"><button id="prev">Previous</button><button id="next">Next</button></span></div>
+  </div>
  </section>
 
  <section id="v-check" hidden>
   <div class="two">
-   <form class="box" id="offer">
-    <h2 style="flex-basis:100%">Is this offer any good?</h2>
-    <label for="c-from" style="flex-basis:220px">Origin<select id="c-from"></select></label>
-    <label for="c-to" style="flex-basis:220px">Destination<select id="c-to"></select></label>
+   <form class="box grid" id="offer">
+    <h2 class="full">Check one offer</h2>
+    <label for="c-from">Origin<input id="c-from" list="places" autocomplete="off"></label>
+    <label for="c-to">Destination<input id="c-to" list="places" autocomplete="off"></label>
+    <label for="c-eq">Truck<select id="c-eq"></select></label>
     <label for="c-pay">Broker offers, $<input id="c-pay" type="number" min="0" inputmode="decimal"></label>
     <label for="c-dh">Deadhead miles<input id="c-dh" type="number" min="0" inputmode="numeric"></label>
     <label for="c-mi">Real trip miles<input id="c-mi" type="number" min="0" inputmode="numeric" placeholder="From Google Maps"></label>
-    <button class="main">Save to today's log</button>
+    <div class="bar full"><button class="main">Save to log</button><button type="button" id="bookoffer">Book as my load</button></div>
    </form>
    <div class="box" id="result" aria-live="polite"></div>
   </div>
-  <div class="box"><div class="pager"><h3>Offers you checked</h3><button id="clearlog">Clear log</button></div><div class="list" id="log"></div></div>
+  <div class="box">
+   <h2>Check a whole broker message</h2>
+   <p class="dim">Paste a load list or a trip message. Every lane gets a verdict.</p>
+   <textarea id="paste" rows="6" aria-label="Broker message"></textarea>
+   <div id="parsed" aria-live="polite"></div>
+  </div>
+  <div class="box"><div class="split"><h2>Offer log</h2><button id="clearlog">Clear log</button></div><div id="log"></div></div>
  </section>
 
  <section id="v-planner" hidden>
   <div class="box"><h2>One solo driver, one week</h2><p class="dim" id="planhint"></p><div id="legs"></div>
-   <div class="bar" style="margin-top:12px"><button id="addleg" class="main">Add a leg</button><button id="undo">Undo</button><button id="clearplan">Clear week</button></div></div>
-  <div class="two"><div class="box" id="total" aria-live="polite"></div><div class="box"><h3 id="nexth">Strong next moves</h3><div class="list" id="ideas"></div></div></div>
+   <div class="bar"><button id="addleg" class="main">Add a leg</button><button id="undo">Undo</button><button id="clearplan">Clear week</button></div></div>
+  <div class="two"><div class="box" id="total" aria-live="polite"></div><div class="box"><h2 id="nexth">Strong next moves</h2><div id="ideas"></div></div></div>
+ </section>
+
+ <section id="v-loads" hidden>
+  <div class="box"><div class="split"><h2>Gross this week</h2><label for="goal" class="n">Weekly goal, $<input id="goal" type="number" min="0" step="500" inputmode="numeric"></label></div><div id="gross"></div></div>
+  <form class="box grid" id="loadform">
+   <h2 class="full">Add a load</h2>
+   <label for="l-no">Load number<input id="l-no" autocomplete="off"></label>
+   <label for="l-driver">Driver<input id="l-driver" autocomplete="off"></label>
+   <label for="l-broker">Broker<input id="l-broker" list="brokernames" autocomplete="off"></label>
+   <label for="l-from">Origin<input id="l-from" list="places" autocomplete="off" required></label>
+   <label for="l-to">Destination<input id="l-to" list="places" autocomplete="off" required></label>
+   <label for="l-date">Pickup date<input id="l-date" type="date" required></label>
+   <label for="l-pay">Rate, $<input id="l-pay" type="number" min="0" inputmode="decimal" required></label>
+   <label for="l-mi">Miles<input id="l-mi" type="number" min="0" inputmode="numeric" placeholder="Estimated if empty"></label>
+   <div class="bar full"><button class="main">Add load</button></div>
+  </form>
+  <div class="box flush"><div class="split pad"><h2>My loads</h2><button id="copyloads">Copy as table</button></div><div id="mine"></div></div>
+  <div class="box"><h2>Backup</h2><p class="dim">Loads, brokers, stars and plans stay in this browser only. Copy a backup to move them to another device.</p><div class="bar"><button id="backup">Copy backup</button><button id="restore">Restore from the box below</button></div><textarea id="backuptext" rows="3" aria-label="Backup text"></textarea></div>
+ </section>
+
+ <section id="v-brokers" hidden>
+  <form class="box grid" id="brokerform">
+   <h2 class="full">Add a broker</h2>
+   <label for="b-name">Company<input id="b-name" autocomplete="off" required></label>
+   <label for="b-mc">MC number<input id="b-mc" autocomplete="off" inputmode="numeric"></label>
+   <label for="b-who">Contact<input id="b-who" autocomplete="off" placeholder="Name, phone or email"></label>
+   <label for="b-days">Pays in, days<input id="b-days" type="number" min="0" inputmode="numeric"></label>
+   <label for="b-rank">Rating<select id="b-rank"><option>Good</option><option>Okay</option><option>Do not use</option></select></label>
+   <label for="b-note">Note<input id="b-note" autocomplete="off"></label>
+   <div class="bar full"><button class="main">Add broker</button></div>
+  </form>
+  <div class="box flush"><div class="split pad"><h2>Broker book</h2><a href="https://safer.fmcsa.dot.gov/CompanySnapshot.aspx">Look up an MC number at FMCSA</a></div><div id="book"></div></div>
+  <div class="box"><h2>Before you book</h2><ol class="steps" id="steps"></ol></div>
  </section>
 
  <section id="v-market" hidden>
-  <div class="box"><div class="pager" style="margin-bottom:14px"><div><h2>Where trucks get paid</h2><p class="dim">Average dry van $/mile with fuel, 750-mile haul, <span data-m="index"></span>. Pick a state to see its lanes.</p></div>
-   <label for="m-dir" style="flex:0 1 190px">Show<select id="m-dir"><option value="1">Leaving the state</option><option value="2">Going into the state</option></select></label></div><div id="map"></div></div>
-  <div class="box"><h2>DAT weekly rates by origin</h2><p class="dim">Dry van linehaul, no fuel, week ending <span data-m="week"></span>. National average <span data-m="avg"></span>. <a id="datlink" href="https://www.dat.com/blog">DAT Dry Van Report</a></p><div id="regions" style="margin-top:12px"></div></div>
+  <div class="box"><div class="split"><div><h2>Where trucks get paid</h2><p class="dim">Average dry van $/mile with fuel, 750-mile haul, <span data-m="index"></span>. Pick a state to see its lanes.</p></div>
+   <label for="m-dir" class="m">Show<select id="m-dir"><option value="1">Leaving the state</option><option value="2">Going into the state</option></select></label></div><div id="map"></div></div>
+  <div class="box"><h2>DAT weekly rates by origin</h2><p class="dim">Dry van linehaul, no fuel, week ending <span data-m="week"></span>. National average <span data-m="avg"></span>. <a id="datlink" href="https://www.dat.com/blog">DAT Dry Van Report</a></p><div id="regions"></div></div>
  </section>
 
- <section id="v-terms" hidden><div class="box"><h2 style="margin-bottom:18px">Words you will hear in dispatch</h2><div class="terms" id="termlist"></div></div></section>
+ <section id="v-terms" hidden><div class="box"><h2>Words you will hear in dispatch</h2><div class="terms" id="termlist"></div></div></section>
 </main>
+
 <footer><div class="box">
- <p><b>Last checked <span data-m="checked"></span>.</b> US diesel averages <span data-m="diesel"></span> a gallon, week of <span data-m="dweek"></span>. The board checks its sources every day. Lane rates change when Lane Cost releases a new month, DAT regions once a week.</p>
- <p>These are estimated average rates, not open loads. Rates are based on the <a href="https://lanecost.com">Lane Cost</a> index for <span data-m="index"></span> and adjusted to 34 real offers from December 2026. On those offers the estimate missed by about 20% on average, so each range is plus or minus 20%.</p>
- <p>Miles are approximate and run low through the western mountains. Confirm the lane in DAT RateView before you book. This site is not connected to DAT.</p>
+ <p><b>Last checked <span data-m="checked"></span>.</b> US diesel averages <span data-m="diesel"></span> a gallon, week of <span data-m="dweek"></span>. Lane rates change when Lane Cost releases a new month, DAT regions once a week.</p>
+ <p>These are estimated average rates, not open loads. They use the <a href="https://lanecost.com">Lane Cost</a> index for <span data-m="index"></span>, adjusted to 34 real dry van offers from December 2026. The estimate missed those offers by about 20% on average, so each range is plus or minus 20%. Other truck types use the dry van rate times a national ratio and were not checked against real offers.</p>
+ <p>Miles are approximate and run low through the western mountains. Confirm the lane in DAT RateView before you book. This site is not connected to DAT. City list from <a href="https://www.geonames.org">GeoNames</a>.</p>
 </div></footer>
+
+<dialog id="game" aria-labelledby="gametitle">
+ <div class="split"><h2 id="gametitle">Take a break</h2><button id="closegame">Close</button></div>
+ <div class="tabs"><button id="g-quiz" aria-pressed="true">Rate call</button><button id="g-drive" aria-pressed="false">Night haul</button></div>
+ <div id="quiz"></div>
+ <div id="drive" hidden><canvas id="road" width="420" height="460" aria-label="Truck driving game"></canvas><div class="split"><span id="score"></span><span class="bar"><button id="left" aria-label="Move left">Left</button><button id="right" aria-label="Move right">Right</button><button id="go" class="main">Start</button></span></div><p class="dim">Pick up freight, dodge the traffic. Arrow keys, or tap a side of the road.</p></div>
+</dialog>
+<datalist id="places"></datalist><datalist id="brokernames"></datalist>
 <div id="toast" role="status"></div>
 <script src="data.js"></script>
+<script src="places.js"></script>
+<script src="model.js"></script>
 <script src="app.js"></script>
+<script src="play.js"></script>
 </body>
 </html>

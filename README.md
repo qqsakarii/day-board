@@ -1,6 +1,8 @@
 # Day board
 
-Dry van rate board for dispatch training: 147 US cities, 21,442 lanes, an offer checker, a week planner and a market map.
+Rate board for dispatch training: 147 US cities, 21,442 lanes, 7 truck types. Search with deadhead radius, profit per lane, offer checker, week planner, load tracker, broker book, market map, music and two mini games.
+
+Your loads, brokers and notes stay in your own browser. They are never uploaded.
 
 **Site:** https://qqsakarii.github.io/day-board/
 
@@ -20,4 +22,4 @@ If a source fails, the site keeps its last good numbers. To run it now: Actions,
 - `updater/` the daily script
 - `sheet/day_board.xlsx` the spreadsheet, a December 2026 copy that does not update
 
-Rates are estimates from the [Lane Cost](https://lanecost.com) index, adjusted to 34 real offers. They are not open loads and not quotes. This project is not connected to DAT.
+Rates are estimates from the [Lane Cost](https://lanecost.com) index, adjusted to 34 real offers. They are not open loads and not quotes. Other truck types use a national ratio to dry van. This project is not connected to DAT. City list: [GeoNames](https://www.geonames.org), CC BY 4.0. The background artwork belongs to its original author.

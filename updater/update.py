@@ -10,6 +10,7 @@ import numpy as np
 
 DATA = Path(__file__).resolve().parent.parent / "site" / "data.js"
 API = "https://lanecost.com/api/v1/"
+EQUIPMENT = ("dry-van", "reefer", "flatbed", "step-deck", "power-only", "hotshot", "box-truck")
 FEED = "https://www.dat.com/blog/feed"
 HUB = dict(AL="Birmingham", AR="Little Rock", AZ="Phoenix", CA="Los Angeles", CO="Denver", CT="Hartford", DE="Wilmington", FL="Orlando", GA="Atlanta", IA="Des Moines", ID="Boise", IL="Chicago", IN="Indianapolis", KS="Wichita", KY="Louisville", LA="Baton Rouge", MA="Worcester", MD="Baltimore", ME="Portland", MI="Detroit", MN="Minneapolis", MO="Kansas City", MS="Jackson", MT="Billings", NC="Charlotte", ND="Fargo", NE="Omaha", NH="Manchester", NJ="Newark", NM="Albuquerque", NV="Las Vegas", NY="Albany", OH="Columbus", OK="Oklahoma City", OR="Portland", PA="Harrisburg", RI="Providence", SC="Greenville", SD="Sioux Falls", TN="Nashville", TX="Dallas", UT="Salt Lake City", VA="Richmond", VT="Burlington", WA="Seattle", WV="Charleston", WI="Milwaukee", WY="Cheyenne")
 
@@ -83,6 +84,11 @@ def refit(d, stamp, month):
 def index(d):
     r = api("rates")
     stamp, month = r["meta"]["dataUpdated"], r["data"]["month"]
+    rpm = {x["equipment"]: x["ratePerMile"] for x in r["data"]["rates"]}
+    ratios = {k: round(rpm[k] / rpm["dry-van"], 3) for k in EQUIPMENT}
+    if not all(0.3 < v < 3 for v in ratios.values()):
+        raise ValueError("odd equipment rates")
+    d["META"]["equip"] = ratios
     if d["META"]["indexStamp"] == stamp and "--force" not in sys.argv:
         return "no new release"
     refit(d, stamp, month)
