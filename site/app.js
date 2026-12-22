@@ -104,12 +104,14 @@ function reasons(j, c) {
   if (j.diff > .35) con.push("Far above market. Ask why: heavy, extra stops, tight times, team only, or a fake broker.");
   if (net < 0) con.push(`Loses ${usd(-net)} after fuel, driver and other costs.`); else (day >= 300 ? pro : con).push(`Leaves ${usd(net)} after costs, ${usd(day)} a day.`);
   if (j.mk === "Strong") pro.push(`${st} pays well for the next load.`); if (j.mk === "Weak") con.push(`${st} pays badly for the next load. Find the way out first.`);
-  if (dh > j.m * .15) con.push(`${num(dh)} empty miles is a lot for a ${num(j.m)}-mile trip.`); else if (dh) pro.push(`Only ${num(dh)} empty miles.`);
+  if (dh > j.m * .15) con.push(`${num(dh)} empty miles is a lot for a ${num(j.m)}-mile trip.`); else if (dh && dh <= 75) pro.push(`Only ${num(dh)} empty miles.`);
   const back = lane(j.b, j.a, 0, eq), all = (j.pay + back.v) / (j.m + dh + back.m); (all >= k * 1.3 ? pro : con).push(`With an average load straight back, the round trip makes ${pm$(all)} a mile. Your cost is ${pm$(k)}.`);
   if (j.m < 250) con.push("Short trip. Loading and unloading can eat the whole day.");
+  if (c.cs) (c.cs >= 90 ? pro : con).push(`Credit score ${c.cs}.`); if (c.dtp) (c.dtp <= 30 ? pro : con).push(`Pays in about ${c.dtp} days.`);
+  if (+c.lbs > 43500) con.push(`Heavy at ${num(c.lbs)} lbs. Make sure your truck and trailer can take it.`); else if (c.lbs && c.lbs <= 20000) pro.push(`Light at ${num(c.lbs)} lbs, which saves fuel.`);
   const name = (c.broker || "").trim(), b = name && S.brokers.find(x => x.name.toLowerCase() === name.toLowerCase());
   if (b) { if (b.rank === "Good") pro.push(`You rated ${b.name} as good.`); if (b.rank === "Do not use") con.push(`You marked ${b.name} as do not use.`); if (+b.days > 35) con.push(`${b.name} pays in ${b.days} days.`); else if (+b.days) pro.push(`${b.name} pays in ${b.days} days.`); }
-  else con.push(name ? `${name} is not in your broker book. Check the MC number first.` : "No broker entered. Check the MC number before you book.");
+  else if (!c.cs) con.push(name ? `${name} is not in your broker book. Check the MC number first.` : "No broker entered. Check the MC number before you book.");
   return { pro, con };
 }
 function check() {
@@ -254,11 +256,86 @@ document.querySelectorAll("[data-m]").forEach(e => e.textContent = facts[e.datas
 
 $("termlist").innerHTML = [["RPM", "Rate per mile. Total rate divided by miles. Count the empty miles too."], ["DH-O and DH-D", "Deadhead at origin and at destination. Empty miles to the pickup, and from the drop to where you want to be."], ["Rate con", "Rate confirmation. The signed deal for one load. Match every number before the truck rolls."], ["BOL", "Bill of lading. The driver gets it at pickup. It lists the freight."], ["POD", "Proof of delivery. The signed paper that gets you paid."], ["Detention", "Pay for waiting at the dock, often after 2 free hours. Get it written on the rate con."], ["Layover", "Pay when the driver is held overnight because of the shipper or receiver."], ["TONU", "Truck ordered, not used. A fee when the load cancels after you sent the truck."], ["Lumper", "A paid unloading crew. Keep the receipt so the broker pays it back."], ["FCFS", "First come, first served. Arrive any time inside the window."], ["Drop and hook", "Leave one trailer and take another. Saves hours compared with a live load."], ["MC number", "The broker's or carrier's authority number. Look it up at FMCSA before you book."], ["Double brokering", "Someone resells your load without permission. A common way to not get paid."], ["HOS", "Hours of service. 11 driving hours a shift, then 10 off. 70 on-duty hours in 8 days."], ["Triangle", "A way home through a third city when the straight return pays badly."], ["FAK", "Freight of all kinds. Mixed goods at one rate."]].map(([t, d]) => `<div><h3>${t}</h3><p>${d}</p></div>`).join("");
 
+/* ---------- loads from DAT ---------- */
+let dopen = "", dlist = [];
+const mins = t => { const m = String(t || "").match(/(\d+)([mhd])/); return m ? m[1] * { m: 1, h: 60, d: 1440 }[m[2]] : null; };
+const ageOf = x => { const a = mins(x.age); if (a === null) return null; return a + Math.floor((Date.now() - x.at) / 6e4); }, ageText = a => a === null ? "" : a < 60 ? a + "m" : a < 1440 ? Math.floor(a / 60) + "h" : Math.floor(a / 1440) + "d";
+const mean = codes.reduce((t, s) => t + STATES[s][1], 0) / codes.length;
+function weigh(x) {
+  const v = S.dv, T = spot(v.truck), E = spot(v.end); let dho = x.dho; if (T) { const m = miles(T, x.a); if (dho === "" || Math.abs(m - dho) > 40 + m * .35) dho = m; }
+  const dhd = E ? miles(x.b, E) : x.dhd, c = { broker: x.co, dh: dho, cs: x.cs, dtp: x.dtp, lbs: x.lbs, eq: "dry-van" }, l = lane(x.a, x.b, x.mi), dh = +dho || 0, real = x.pay / (x.mi + dh), diff = real / l.pm - 1, [word, cls] = x.pay ? verdict(diff) : ["No rate", "dim"], net = x.pay - (x.mi + dh) * costs().all;
+  const w = { ...x, dho, dhd, j: { ...l, pay: x.pay, real, diff, word, cls }, c, net, days: Math.max(1, Math.ceil((x.mi + dh) / 550)), mins: ageOf(x) };
+  /* profit a day, counting how good the next market is */
+  w.score = x.pay ? (net + (STATES[x.b.st][1] - mean) * 500 - (E ? dhd * costs().all : 0)) / (w.days + (E ? dhd / 550 : 0)) : -1e6; return w;
+}
+const dcols = [["mins", "Age"], ["pay", "Rate"], ["rpm", "$/mile"], ["mi", "Trip"], ["from", "Origin"], ["dho", "DH-O"], ["to", "Destination"], ["dhd", "DH-D"], ["date", "Pick up"], ["eq", "EQ"], ["lbs", "Weight"], ["co", "Company"], ["cs", "CS"], ["dtp", "DTP"], ["diff", "Verdict"], ["net", "Net"], ["score", "Best"]];
+function dat() {
+  const v = S.dv, st = v.dest.split(/[,;]/).map(x => x.trim()).filter(Boolean).map(stateOf).filter(Boolean), every = S.dat.map(weigh), [k, dir] = v.sort, val = x => k === "rpm" ? x.pay / x.mi : k === "diff" ? (x.pay ? x.j.diff : -9) : k === "mins" ? x.mins ?? 1e9 : x[k];
+  dlist = every.filter(x => (!st.length || st.includes(x.b.st)) && (!v.co || x.co.toLowerCase().includes(v.co.toLowerCase())) && x.pay >= (+v.rate || 0) && (+x.lbs || 0) <= (+v.lbs || 1e9) && (+x.dho || 0) <= (+v.dh || 1e9) && (x.mins ?? 0) <= (+v.age * 60 || 1e9) && (!v.good || x.pay && x.j.cls !== "no")).sort((a, b) => { const p = val(a), q = val(b); return (p < q ? -1 : p > q ? 1 : 0) * dir; });
+  $("d-count").innerHTML = S.dat.length ? `<b>${dlist.length} of ${S.dat.length} loads</b> <span class="dim">read from your screen, not live</span>` : "<b>No loads yet</b>";
+  const best = dlist.filter(x => x.pay && !S.brokers.some(b => b.rank === "Do not use" && b.name.toLowerCase() === x.co.toLowerCase())).sort((a, b) => b.score - a.score).filter((x, i, l) => l.findIndex(y => y.from === x.from && y.to === x.to) === i).slice(0, 3);
+  $("d-best").hidden = !best.length; $("d-best").innerHTML = `<h2>Call these first</h2>${best.map((x, i) => `<div class="item"><span><b>${i + 1}. ${esc(x.from)} to ${esc(x.to)}</b><br><span class="dim small">${usd(x.pay)} at ${pm$(x.pay / x.mi)}/mi, ${esc(x.co)}. Leaves ${usd(x.net)}, ${usd(x.net / x.days)} a day. <span class="${x.j.mk}">${x.j.mk} market</span> next</span></span><b class="${x.j.cls}">${x.j.word}</b><button data-k="${esc(x.id)}">Details</button></div>`).join("")}<p class="dim small">Ranked by profit a day with deadhead, plus how well the destination pays for the next load. Uses your Truck costs.</p>`;
+  $("d-rows").innerHTML = !S.dat.length ? `<p class="pad dim">Paste a screenshot above. One screen of results takes 10 to 30 seconds.</p>` : `<div class="scroll"><table><thead><tr>${dcols.map(([k, t]) => `<th${v.sort[0] === k ? ` aria-sort="${v.sort[1] > 0 ? "ascending" : "descending"}"` : ""}><button data-ds="${k}">${t}${v.sort[0] === k ? (v.sort[1] > 0 ? " ▲" : " ▼") : ""}</button></th>`).join("")}</tr></thead><tbody>${dlist.map(x => `<tr class="dl${dopen === x.id ? " open" : ""}" data-k="${esc(x.id)}"><td class="dim">${ageText(x.mins)}</td><td><b class="big">${x.pay ? usd(x.pay) : "–"}</b>${x.check ? ` <span class="mid" title="Hard to read. Compare with DAT">?</span>` : ""}</td><td>${x.pay ? pm$(x.pay / x.mi) : ""}</td><td class="dim">${num(x.mi)}</td><td><b>${esc(x.from)}</b></td><td class="dim">${x.dho}</td><td><b>${esc(x.to)}</b></td><td class="dim">${x.dhd}</td><td>${esc(x.date)}</td><td>${esc(x.eq)}</td><td>${x.lbs ? num(x.lbs) : ""}</td><td>${esc(x.co)}</td><td>${x.cs}</td><td>${x.dtp}</td><td><b class="${x.j.cls}">${x.j.word}</b></td><td class="${x.net < 0 ? "no" : ""}">${x.pay ? usd(x.net) : ""}</td><td><button aria-expanded="${dopen === x.id}" aria-label="Details">${dopen === x.id ? "−" : "+"}</button></td></tr>${dopen === x.id ? `<tr><td colspan="17">${dmore(x)}</td></tr>` : ""}`).join("") || `<tr><td colspan="17">No loads match these filters.</td></tr>`}</tbody></table></div>`;
+}
+/* ways to finish near the truck or the wanted city after this load */
+function onward(x) {
+  const goal = spot(S.dv.end) || spot(S.dv.truck) || x.a, k = costs().all, near = city.filter(c => miles(x.b, c) <= 150).sort((a, b) => miles(x.b, a) - miles(x.b, b))[0] || x.b, seen = {}, opts = [], one = lane(near, goal);
+  if (one.m > 100) opts.push({ t: `Straight to ${goal.name}`, v: one.v, m: one.m });
+  const tri = city.filter(c => miles(near, c) > 250 && miles(c, goal) > 250).map(c => { const p = lane(near, c), q = lane(c, goal); return { c, t: `Through ${c.name}`, v: p.v + q.v, m: p.m + q.m }; }).filter(o => o.m < one.m * 1.6 + 200).sort((a, b) => (b.v - b.m * k) - (a.v - a.m * k)).filter(o => !seen[o.c.st] && (seen[o.c.st] = 1)).slice(0, 3);
+  return [goal, [...opts, ...tri].map(o => { const m = x.mi + (+x.dho || 0) + o.m, v = x.pay + o.v; return { ...o, all: v / m, net: v - m * k }; })];
+}
+function dmore(x) {
+  const j = x.j, w = x.pay ? reasons(j, x.c) : { pro: [], con: ["No rate posted. Call and ask."] }, ask = usd(Math.round(Math.max(j.v * 1.1, x.pay * 1.05) / 25) * 25), li = l => `<ul>${l.map(t => `<li>${esc(t)}</li>`).join("") || "<li>Nothing stands out.</li>"}</ul>`, [goal, way] = onward(x), same = S.dat.filter(y => y.from === x.from && y.to === x.to && y.id !== x.id), mk = s => `${pm$(STATES[s][1])}/mi leaving, <span class="${market(s)}">${market(s).toLowerCase()}</span>`, ct = x.contact;
+  return `<div class="more"><div><h3>Pluses</h3>${li(w.pro)}<h3>Minuses</h3>${li(w.con)}${same.length ? `<p class="small">Posted ${same.length + 1} times on this lane. Highest rate ${usd(Math.max(x.pay, ...same.map(y => y.pay)))}.</p>` : ""}</div>
+   <div><h3>Lane rate</h3><dl class="kv"><dt>Average for ${num(x.mi)} mi</dt><dd>${usd(j.v)}</dd><dt>Usual range</dt><dd>${usd(j.v * .8)} to ${usd(j.v * 1.2)}</dd><dt>Ask first for</dt><dd>${ask}</dd></dl><h3 style="margin-top:12px">Market conditions</h3><dl class="kv"><dt>${STATES[x.a.st][0]}</dt><dd>${mk(x.a.st)}</dd><dt>${STATES[x.b.st][0]}</dt><dd>${mk(x.b.st)}</dd></dl></div>
+   <div><h3>Tri-haul to ${esc(goal.name)}</h3><dl class="kv">${way.map(o => `<dt>${esc(o.t)}</dt><dd>${pm$(o.all)}/mi, net ${usd(o.net)}</dd>`).join("")}</dl><p class="dim small">This load plus average loads after it.</p></div>
+   <p class="small" style="grid-column:1/-1"><b>${esc(x.co)}</b> ${/@/.test(ct) ? esc(ct) : ct ? `<a href="tel:${esc(ct.replace(/x.*/, "").replace(/[^\d]/g, ""))}">${esc(ct)}</a>` : ""}. "Hi, I'm calling about ${esc(x.from)} to ${esc(x.to)}${x.date ? " picking up " + esc(x.date) : ""}. I have a truck ${x.dho ? num(x.dho) + " miles away" : "nearby"}. Can you do ${ask}?"${x.rough ? ` <span class="mid">Town not in the list, so its rate uses the middle of the state.</span>` : ""}${x.check ? ` <span class="mid">The rate was hard to read. Compare it with DAT.</span>` : ""}</p>
+   <div class="bar"><button data-da="book" class="main">Book as my load</button><button data-da="log">Save to log</button><button data-da="del">Remove</button><a href="${maps(x.from, x.to)}">Route in Google Maps</a></div></div>`;
+}
+function takeLoads(list) {
+  const at = Date.now(), key = x => [x.from, x.to, x.co.slice(0, 8), x.contact, x.pay, x.lbs].join("|"); let fresh = 0;
+  for (const x of list) { const id = key(x), i = S.dat.findIndex(y => y.id === id); if (i >= 0) S.dat[i] = { ...x, id, at }; else { S.dat.push({ ...x, id, at }); fresh++; } }
+  S.dat = S.dat.slice(-400); save(); dat(); return fresh;
+}
+const note = t => { $("d-status").hidden = !t; $("d-status").textContent = t; };
+let reader; const reading = () => reader ||= (async () => {
+  if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "ocr/tesseract.min.js"; s.onload = ok; s.onerror = no; document.head.append(s); });
+  const at = f => new URL("ocr/" + f, location.href).href, w = await Tesseract.createWorker("eng", 1, { workerPath: at("worker.min.js"), corePath: at("tesseract-core-simd-lstm.wasm.js"), langPath: at("").replace(/\/$/, ""), gzip: true, workerBlobURL: false }); await w.setParameters({ tessedit_pageseg_mode: "6" }); return w;
+})().catch(e => { reader = null; throw e; });
+/* enlarge, drop color, raise contrast, and flip dark screens */
+async function sharpen(b, times, cut) {
+  const k = Math.min(times * (b.width < 2600 ? 1 : .55), 7000 / b.width), c = document.createElement("canvas"); c.width = b.width * k; c.height = b.height * k; const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high"; g.drawImage(b, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data; let sum = 0; for (let i = 0; i < p.length; i += 400) sum += p[i] + p[i + 1] + p[i + 2]; const dark = sum / (p.length / 400) / 3 < 110;
+  for (let i = 0; i < p.length; i += 4) { let y = p[i] * .299 + p[i + 1] * .587 + p[i + 2] * .114; if (dark) y = 255 - y; p[i] = p[i + 1] = p[i + 2] = (y - cut) * 1.6; } g.putImageData(d, 0, 0); return c;
+}
+let busy = false;
+async function pictures(files) {
+  if (busy) return toast("Still reading the last one"); busy = true; let got = 0, fresh = 0;
+  try { for (const [i, f] of files.entries()) { note(`Reading screenshot ${i + 1} of ${files.length}. This takes 10 to 30 seconds.`); const w = await reading(), pic = await createImageBitmap(f), pass = [];
+      for (const [times, cut] of [[2.5, 40], [3, 60]]) { const c = await sharpen(pic, times, cut), { data } = await w.recognize(c, {}, { blocks: true }); pass.push(DatRead.words((data.blocks || []).flatMap(b => b.paragraphs.flatMap(p => p.lines.flatMap(l => l.words.map(x => ({ t: x.text, ...x.bbox })))))).map(x => ({ ...x, y: x.y / c.height }))); }
+      const rows = DatRead.merge(pass[0], pass[1], 12 / pic.height); got += rows.length; fresh += takeLoads(rows); }
+    note(got ? `Read ${got} loads, ${fresh} new. Compare the rate with DAT before you call.` : "No loads found. Take the screenshot at full size with the whole row visible, from Age to Company."); }
+  catch (e) { note("The screenshot reader did not start. Reload the page, or paste copied rows instead."); } busy = false;
+}
+const isPic = f => f && f.type.startsWith("image/"), dfields = ["truck", "end", "dest", "co", "rate", "lbs", "dh", "age"];
+addEventListener("paste", e => { if ($("v-dat").hidden) return; const p = [...e.clipboardData.files].filter(isPic); if (p.length) { e.preventDefault(); return pictures(p); } if (e.target.id !== "d-paste") return; e.preventDefault(); const rows = DatRead.text(e.clipboardData.getData("text/plain")); note(rows.length ? `Read ${rows.length} loads, ${takeLoads(rows)} new.` : "No loads found in that text. Try a screenshot instead."); $("d-paste").value = ""; });
+on("d-file", "change", e => { const p = [...e.target.files].filter(isPic); e.target.value = ""; if (p.length) pictures(p); });
+on("datdrop", "dragover", e => e.preventDefault()); on("datdrop", "drop", e => { e.preventDefault(); const p = [...e.dataTransfer.files].filter(isPic); if (p.length) pictures(p); });
+const datFill = () => { for (const k of dfields) $("d-" + k).value = S.dv[k]; $("d-good").checked = !!S.dv.good; };
+let dwait; on("d-form", "input", () => { for (const k of dfields) S.dv[k] = $("d-" + k).value; S.dv.good = $("d-good").checked; for (const k of ["truck", "end"]) $("d-" + k).classList.toggle("bad", !!S.dv[k] && !spot(S.dv[k])); clearTimeout(dwait); dwait = setTimeout(() => { save(); dat(); }, 180); }); on("d-form", "submit", e => e.preventDefault());
+on("d-best", "click", e => { const k = e.target.dataset.k; if (k) { dopen = k; dat(); document.querySelector("#d-rows tr.open").scrollIntoView({ block: "center" }); } });
+on("d-rows", "click", e => { const b = e.target.closest("button"), d = b ? b.dataset : {};
+  if (d.ds) { S.dv.sort = S.dv.sort[0] === d.ds ? [d.ds, -S.dv.sort[1]] : [d.ds, "mins mi from dho to dhd date eq lbs co dtp".split(" ").includes(d.ds) ? 1 : -1]; save(); return dat(); }
+  if (d.da) { const x = dlist.find(x => x.id === dopen); if (!x) return; if (d.da === "book") { book({ from: x.rough ? "" : x.from, to: x.rough ? "" : x.to, pay: x.pay || "", mi: x.mi }); $("l-broker").value = x.co; } if (d.da === "log") { logit({ from: x.from, to: x.to, eq: "dry-van", pay: String(x.pay), dh: String(x.dho), mi: String(x.mi), broker: x.co }); } if (d.da === "del") { S.dat = S.dat.filter(y => y.id !== x.id); save(); dat(); } return; }
+  const r = e.target.closest("tr.dl"); if (r) { dopen = dopen === r.dataset.k ? "" : r.dataset.k; dat(); } });
+sure("d-clear", "Clear all", () => { S.dat = []; dopen = ""; note(""); save(); dat(); });
+on("d-copy", "click", () => copy(table([["Age", "Rate", "Per mile", "Miles", "Origin", "DH-O", "Destination", "DH-D", "Pick up", "EQ", "Weight", "Company", "CS", "DTP", "Verdict", "Net"], ...dlist.map(x => [ageText(x.mins), x.pay || "", x.pay ? (x.pay / x.mi).toFixed(2) : "", x.mi, x.from, x.dho, x.to, x.dhd, x.date, x.eq, x.lbs, x.co, x.cs, x.dtp, x.j.word, x.pay ? Math.round(x.net) : ""])]), "Copied. Paste into a sheet"));
+
 /* the map asks the board to open a search */
 window.searchFor = (from, to) => { S.f = { ...blankF(), eq: S.f.eq, from, to }; fill(); rerun(); location.hash = "board"; };
 
 /* ---------- views ---------- */
-const views = ["board", "check", "planner", "loads", "brokers", "market", "terms"];
+const views = ["board", "dat", "check", "planner", "loads", "brokers", "market", "terms"];
 function route() {
   const h = location.hash.slice(1), v = views.includes(h) ? h : "board"; for (const x of views) $("v-" + x).hidden = x !== v;
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
@@ -266,7 +343,7 @@ function route() {
 }
 addEventListener("hashchange", route);
 addEventListener("claude:export", e => e.detail.setRows("#rows", lanes.map(l => ({ Origin: l.a.name, Destination: l.b.name, Miles: String(l.m), Rate: usd(l.v), "Per mile": pm$(l.pm), Market: l.mk }))));
-function draw() { fill(); kfill(); tabs(); $("paste").value = S.paste; $("goal").value = S.goal; board(); check(); pasted(); log(); plan(); loads(); brokers(); }
+function draw() { fill(); kfill(); tabs(); $("paste").value = S.paste; $("goal").value = S.goal; board(); check(); pasted(); log(); plan(); loads(); brokers(); datFill(); dat(); }
 function start(d) {
   let old = d && d.plan ? d : null;
   try { old = old || JSON.parse(localStorage.getItem(KEY)); if (!old) { const o = JSON.parse(localStorage.getItem("neon-day-board-1")); if (o) old = { log: o.log, plan: o.plan, example: o.example }; } } catch (e) {}

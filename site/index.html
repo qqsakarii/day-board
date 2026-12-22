@@ -14,7 +14,7 @@
  <div class="top">
   <h1>Day board</h1>
   <nav aria-label="Views">
-   <a href="#board">Lane rates</a><a href="#check">Check offers</a><a href="#planner">Week planner</a><a href="#loads">My loads</a><a href="#brokers">Brokers</a><a href="#market">USA map</a><a href="#terms">Terms</a>
+   <a href="#board">Lane rates</a><a href="#dat">DAT loads</a><a href="#check">Check offers</a><a href="#planner">Week planner</a><a href="#loads">My loads</a><a href="#brokers">Brokers</a><a href="#market">USA map</a><a href="#terms">Terms</a>
   </nav>
   <div class="tools"><button id="viewbtn" aria-expanded="false" aria-controls="view">View</button><button id="quick" hidden>Pause</button><button id="musicbtn" aria-expanded="false" aria-controls="music">YouTube</button><button id="gamebtn">Game</button></div>
  </div>
@@ -80,6 +80,21 @@
    <div id="rows"></div>
    <div class="split pad"><span id="pageno"></span><span class="bar"><button id="prev">Previous</button><button id="next">Next</button></span></div>
   </div>
+ </section>
+
+ <section id="v-dat" hidden>
+  <div class="box" id="datdrop">
+   <div class="split"><h2>Loads from your DAT screen</h2><span class="bar"><label class="pick" for="d-file">Choose screenshots<input id="d-file" type="file" accept="image/*" multiple></label><button id="d-clear">Clear all</button></span></div>
+   <p class="dim">Copy a screenshot of your search results and press Ctrl+V here, or paste copied rows. Your browser reads it. Nothing is uploaded.</p>
+   <textarea id="d-paste" rows="2" aria-label="Paste a screenshot or rows here" placeholder="Paste here"></textarea>
+   <p id="d-status" aria-live="polite" hidden></p>
+  </div>
+  <div class="box"><form id="d-form" class="grid">
+   <label for="d-truck">Truck is in<input id="d-truck" list="places" autocomplete="off" placeholder="City, ST"></label><label for="d-end">Wants to end near<input id="d-end" list="places" autocomplete="off" placeholder="City, ST"></label><label for="d-dest">Destination states<input id="d-dest" autocomplete="off" placeholder="Anywhere, or NY, PA"></label><label for="d-co">Company<input id="d-co" autocomplete="off"></label><label for="d-rate">Min rate, $<input id="d-rate" type="number" min="0" inputmode="numeric"></label><label for="d-lbs">Max weight, lbs<input id="d-lbs" type="number" min="0" inputmode="numeric"></label><label for="d-dh">Max DH-O, mi<input id="d-dh" type="number" min="0" inputmode="numeric"></label><label for="d-age">Max age, hours<input id="d-age" type="number" min="0" inputmode="numeric"></label>
+   <label class="tick" for="d-good"><input id="d-good" type="checkbox">Good and average only</label>
+  </form></div>
+  <div class="box" id="d-best" hidden></div>
+  <div class="box flush"><div class="split pad"><span id="d-count" aria-live="polite"></span><button id="d-copy">Copy as table</button></div><div id="d-rows"></div></div>
  </section>
 
  <section id="v-check" hidden>
@@ -176,6 +191,7 @@
 <script src="data.js"></script>
 <script src="places.js"></script>
 <script src="model.js"></script>
+<script src="dat.js"></script>
 <script src="app.js"></script>
 <script src="usmap.js"></script>
 <script src="map.js"></script>

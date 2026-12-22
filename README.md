@@ -18,7 +18,7 @@ A GitHub Actions job runs every day at 10:17 UTC. It uses no AI and no keys.
 If a source fails, the site keeps its last good numbers. To run it now: Actions, Update the board, Run workflow.
 
 ## Folders
-- `site/` the website
+- `site/` the website. `site/ocr/` is Tesseract.js (Apache 2.0), which reads load board screenshots inside the browser, nothing is uploaded
 - `updater/` the daily script
 - `sheet/day_board.xlsx` the spreadsheet, a December 2026 copy that does not update
 
