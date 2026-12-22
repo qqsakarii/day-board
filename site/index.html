@@ -16,7 +16,7 @@
   <nav aria-label="Views">
    <a href="#board">Search loads</a><a href="#check">Check offers</a><a href="#planner">Week planner</a><a href="#loads">My loads</a><a href="#brokers">Brokers</a><a href="#market">Market</a><a href="#terms">Terms</a>
   </nav>
-  <div class="tools"><button id="viewbtn" aria-expanded="false" aria-controls="view">View</button><button id="musicbtn" aria-expanded="false" aria-controls="music">Music</button><button id="gamebtn">Game</button></div>
+  <div class="tools"><button id="viewbtn" aria-expanded="false" aria-controls="view">View</button><button id="musicbtn" aria-expanded="false" aria-controls="music">YouTube and music</button><button id="gamebtn">Game</button></div>
  </div>
 </header>
 
@@ -25,10 +25,11 @@
  <button id="still">Pause video</button>
 </aside>
 <aside id="music" class="box" hidden aria-label="Music player">
- <div class="split"><b id="trackname"></b><button id="play" class="main">Play</button></div>
+ <div class="split" id="grip"><b id="trackname"></b><span class="bar"><button id="play" class="main">Play</button><button id="shrink">Small screen</button><button id="size" aria-label="Change screen size">Size</button><button id="shut" aria-label="Close player">×</button></span></div>
  <div id="yt" hidden></div>
+ <form id="tube"><label for="link">YouTube link or search<input id="link" autocomplete="off" placeholder="Paste a link, or type what to find"></label><button class="main">Go</button></form>
  <label for="track">Song<select id="track"></select></label>
- <p id="ytnote" class="small dim"><a id="ytlink" target="_blank" rel="noopener">Open this song on YouTube</a></p>
+ <p id="ytnote" class="small dim"><a id="ytlink" target="_blank" rel="noopener">Open on YouTube</a> <button id="droptube" type="button">Remove from my list</button></p>
  <label for="vol">Volume<input id="vol" type="range" min="0" max="100"></label>
  <label for="own">Or play your own files<input id="own" type="file" accept="audio/*" multiple></label>
 </aside>

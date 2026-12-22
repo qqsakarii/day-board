@@ -54,14 +54,14 @@ const fresh = () => ({
   cost: { mpg: "6.5", fuel: "", driver: "0.70", other: "0.55" },
   c: { from: "Phoenix, AZ", to: "Denver, CO", eq: "dry-van", pay: "2600", dh: "40", mi: "" },
   paste: "Example\nBaton Rouge, LA to Greenville, SC $2,400\nColumbus, OH to Albany, NY $1,500\nJoliet, IL to Houston, TX $3,600",
-  log: [], loads: [], brokers: [], fav: {}, notes: {}, goal: "12000", vol: 40, song: "s0", solid: 50, still: false, hi: 0, best: 0, example: true,
+  log: [], loads: [], brokers: [], fav: {}, notes: {}, goal: "12000", vol: 40, song: "s0", tubes: [], size: 1, spot: null, solid: 50, still: false, hi: 0, best: 0, example: true,
   plan: [["Orlando, FL", "Atlanta, GA"], ["Atlanta, GA", "Chicago, IL"], ["Chicago, IL", "Newark, NJ"], ["Newark, NJ", "Charlotte, NC"]].map(([from, to]) => ({ from, to, pay: "" }))
 });
 let S = fresh();
 const adopt = old => {
   const n = fresh(), ok = (v, d) => Array.isArray(d) ? (Array.isArray(v) ? v : d) : v && typeof v === "object" ? v : d;
   S = { ...n, ...old, f: { ...n.f, ...ok(old.f, {}) }, c: { ...n.c, ...ok(old.c, {}) }, cost: { ...n.cost, ...ok(old.cost, {}) } };
-  for (const k of ["searches", "log", "loads", "brokers", "plan", "sort"]) S[k] = ok(S[k], n[k]);
+  for (const k of ["searches", "log", "loads", "brokers", "plan", "sort", "tubes"]) S[k] = ok(S[k], n[k]);
   for (const k of ["fav", "notes"]) S[k] = ok(S[k], {});
   S.plan = S.plan.filter(g => place(g.from) && place(g.to));
   if (!EQ[S.f.eq]) S.f.eq = "dry-van"; if (!EQ[S.c.eq]) S.c.eq = "dry-van";

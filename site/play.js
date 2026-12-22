@@ -36,23 +36,46 @@ const SONGS = [
   { name: "Impostor Syndrome, Sidney Gish (slowed)", ids: ["HCLyN9QTHGM", "ieIqCtOagD4", "qCLG660XeZo"] },
   { name: "Eyes Without A Face, Billy Idol (slowed)", ids: ["XqYsbXJ1kVA", "Qr4TsrKGaS4", "C3DTM0-t-XM"] },
   { name: "On The Nature Of Daylight, Max Richter (1 hour)", ids: ["4QgtvSSBNj4", "InyT9Gyoz_o"] }];
-$("track").innerHTML = `<optgroup label="Your playlist">${SONGS.map((x, i) => `<option value="s${i}">${x.name}</option>`).join("")}</optgroup><optgroup label="Quiet loops made for this site">${TRACKS.map((x, i) => `<option value="t${i}">${x.name}</option>`).join("")}</optgroup>`;
-let yt, ytReady, tryNo = 0, fails = 0;
-const isSong = () => !files.length && S.song[0] === "s", idx = () => +S.song.slice(1), songId = () => SONGS[idx()].ids[tryNo], loop = () => TRACKS[idx()];
+let yt, ytReady, tryNo = 0, fails = 0, loaded = "";
+const mine = () => S.song[0] === "u", idx = () => +S.song.slice(1), isSong = () => !files.length && S.song[0] !== "t", loop = () => TRACKS[idx()];
+const cur = () => mine() ? S.tubes[idx()] : SONGS[idx()], songId = () => mine() ? cur().id : cur().ids[tryNo], key = () => mine() ? cur().list || cur().id : songId();
+const menu = () => { const o = (k, list) => list.map((x, i) => `<option value="${k}${i}">${esc(x.name)}</option>`).join(""); $("track").innerHTML = (S.tubes.length ? `<optgroup label="Added by you">${o("u", S.tubes)}</optgroup>` : "") + `<optgroup label="Playlist">${o("s", SONGS)}</optgroup><optgroup label="Quiet loops made for this site">${o("t", TRACKS)}</optgroup>`; $("track").value = S.song; };
 const level = () => { const v = (+S.vol || 0) / 100; audio.volume = v; if (out) out.gain.value = v * 1.4; if (yt && yt.setVolume) yt.setVolume(+S.vol); };
-const label = () => { $("play").textContent = playing ? "Pause" : "Play"; $("musicbtn").textContent = playing ? "Music on" : "Music"; $("trackname").textContent = files.length ? files[fi].name : isSong() ? SONGS[idx()].name : loop().name;
-  $("ytnote").hidden = !isSong(); if (isSong()) $("ytlink").href = "https://www.youtube.com/watch?v=" + songId(); $("yt").hidden = !isSong() || !yt; };
+const label = () => { $("play").textContent = playing ? "Pause" : "Play"; $("musicbtn").textContent = playing ? "Playing" : "YouTube and music"; const song = isSong(); $("trackname").textContent = files.length ? files[fi].name : song ? cur().name : loop().name;
+  $("ytnote").hidden = !song; $("droptube").hidden = !song || !mine(); if (song) $("ytlink").href = mine() && cur().list ? "https://www.youtube.com/playlist?list=" + cur().list : "https://www.youtube.com/watch?v=" + songId(); $("yt").hidden = !song || !yt; $("shrink").hidden = !song || !yt; };
 const api = () => ytReady ||= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = () => { ytReady = null; s.remove(); no(new Error("blocked")); }; window.onYouTubeIframeAPIReady = ok; document.head.append(s); });
+function cue() { if (loaded === key()) return yt.playVideo(); loaded = key(); if (mine() && cur().list) yt.loadPlaylist({ listType: "playlist", list: cur().list }); else yt.loadVideoById(songId()); }
 async function song() {
   await api(); if (!playing || !isSong()) return;
-  if (yt) { $("yt").hidden = false; if (yt.loadVideoById) yt.getVideoData && yt.getVideoData().video_id === songId() ? yt.playVideo() : yt.loadVideoById(songId()); return; }
-  const slot = document.createElement("div"); $("yt").append(slot); $("yt").hidden = false;
-  yt = new YT.Player(slot, { host: "https://www.youtube-nocookie.com", videoId: songId(), playerVars: { autoplay: 1, playsinline: 1, rel: 0 }, events: {
-    onReady: () => { level(); if (!playing || !isSong()) return; yt.getVideoData().video_id === songId() ? yt.playVideo() : yt.loadVideoById(songId()); },
-    onStateChange: e => { if (!isSong()) return; if (e.data === 1) { fails = 0; playing = true; level(); label(); } if (e.data === 2) { playing = false; label(); } if (e.data === 0) step2(1); },
-    onError: () => { if (!isSong()) return; if (tryNo < SONGS[idx()].ids.length - 1) { tryNo++; label(); return yt.loadVideoById(songId()); } if (++fails < SONGS.length) { toast("That song is not available here. Playing the next one"); step2(1); } else { stop(); toast("YouTube did not play these songs. Use the link instead"); } } } });
+  if (yt) { if (yt.loadVideoById) cue(); return label(); }
+  const slot = document.createElement("div"), list = mine() && cur().list; $("yt").append(slot); loaded = key();
+  yt = new YT.Player(slot, { host: "https://www.youtube-nocookie.com", ...(list ? {} : { videoId: songId() }), playerVars: { autoplay: 1, playsinline: 1, rel: 0, ...(list ? { listType: "playlist", list } : {}) }, events: {
+    onReady: () => { level(); if (playing && isSong()) cue(); },
+    onStateChange: e => { if (!isSong()) return;
+      if (e.data === 1) { fails = 0; playing = true; level(); const t = mine() && !cur().list && yt.getVideoData().title; if (t && t !== cur().name) { cur().name = t.slice(0, 120); save(); menu(); } label(); }
+      if (e.data === 2) { playing = false; label(); } if (e.data === 0) { if (!mine()) step2(1); else if (!cur().list) { playing = false; label(); } } },
+    onError: () => { if (!isSong()) return; if (mine()) { if (cur().list) return; playing = false; label(); return toast("The owner does not allow this video on other sites. Use Open on YouTube"); }
+      if (tryNo < cur().ids.length - 1) { tryNo++; label(); return cue(); } if (++fails < SONGS.length) { toast("That song is not available here. Playing the next one"); step2(1); } else { stop(); toast("YouTube did not play these songs. Use the link instead"); } } } });
+  label();
 }
 function step2(d) { S.song = "s" + (idx() + d) % SONGS.length; tryNo = 0; $("track").value = S.song; save(); playing = true; label(); song(); }
+/* a link plays here and joins the list; plain words open YouTube search in a small window */
+function readLink(t) {
+  t = t.trim(); if (/^[\w-]{11}$/.test(t) && /[\d_A-Z-]/.test(t.slice(1))) return { id: t };
+  let u; try { u = new URL(/^https?:/.test(t) ? t : "https://" + t); } catch (e) { return null; }
+  if (!/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(u.hostname)) return null;
+  const p = u.pathname.split("/").filter(Boolean), id = u.searchParams.get("v") || (/youtu\.be$/.test(u.hostname) ? p[0] : /^(shorts|live|embed)$/.test(p[0]) ? p[1] : ""), list = u.searchParams.get("list") || "";
+  const good = /^[\w-]{11}$/.test(id || ""), pl = /^(PL|OL|UU|FL)[\w-]+$/.test(list); return good ? { id } : pl ? { list } : { bad: true };
+}
+$("tube").onsubmit = e => {
+  e.preventDefault(); const t = $("link").value.trim(); if (!t) return $("link").focus(); const r = readLink(t);
+  if (r && r.bad) return toast("That link has no video in it. Open the video and copy its link");
+  if (!r) { const w = open("https://www.youtube.com/results?search_query=" + encodeURIComponent(t), "ytsearch", "popup,width=520,height=720"); toast(w ? "Copy the link of the video you like and paste it here" : "The browser blocked the search window. Allow pop-ups for this site"); $("link").value = ""; return; }
+  stop(); files = []; audio.removeAttribute("src"); let i = S.tubes.findIndex(x => r.id ? x.id === r.id : x.list === r.list);
+  if (i < 0) { S.tubes.unshift({ ...r, name: r.list ? "YouTube playlist" : "YouTube video" }); S.tubes = S.tubes.slice(0, 40); i = 0; }
+  S.song = "u" + i; tryNo = fails = 0; $("link").value = ""; save(); menu(); start();
+};
+$("droptube").onclick = () => { stop(); S.tubes.splice(idx(), 1); S.song = "s0"; tryNo = 0; save(); menu(); label(); };
 async function start() {
   playing = true; label();
   try {
@@ -63,22 +86,32 @@ async function start() {
   } catch (e) { if (e.name !== "AbortError") { stop(); toast(e.message === "blocked" ? "YouTube is blocked here. Pick a quiet loop or your own file" : "This browser could not play the sound"); } }
 }
 function stop() { audio.pause(); clearInterval(timer); if (ac) { wet(false); ac.suspend(); } if (yt && yt.pauseVideo) yt.pauseVideo(); playing = false; label(); }
-$("play").onclick = () => { if (playing) { stop(); if ($("music").classList.contains("mini")) panel(false); } else start(); };
+$("play").onclick = () => { if (playing) stop(); else start(); };
 $("vol").oninput = e => { S.vol = +e.target.value; level(); save(); };
 $("track").onchange = e => { const was = playing; stop(); files = []; audio.removeAttribute("src"); $("own").value = ""; S.song = e.target.value; tryNo = fails = step = 0; save(); label(); if (was) start(); };
 $("own").onchange = e => { stop(); files = [...e.target.files]; fi = 0; audio.removeAttribute("src"); if (files.length) start(); };
 audio.onended = () => { URL.revokeObjectURL(audio.src); fi = (fi + 1) % files.length; audio.src = URL.createObjectURL(files[fi]); start(); };
-/* closing the panel while a song plays leaves a small player in the corner */
-function panel(open) { const m = $("music"), mini = !open && playing && isSong(); m.classList.toggle("mini", mini); m.hidden = !open && !mini; $("musicbtn").setAttribute("aria-expanded", open); if (open) view(false); }
+/* small screen: stays over the board, can be dragged and resized */
+const box2 = $("music"), W = [260, 380, 560], isMini = () => box2.classList.contains("mini");
+function put() { if (!isMini() || !S.spot) { box2.style.left = box2.style.top = box2.style.right = box2.style.bottom = ""; return; } const x = Math.max(8, Math.min(innerWidth - box2.offsetWidth - 8, S.spot[0])), y = Math.max(8, Math.min(innerHeight - box2.offsetHeight - 8, S.spot[1])); Object.assign(box2.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto" }); }
+function panel(open, small) { const mini = !open && isSong() && !!yt && (playing || small); box2.classList.toggle("mini", mini); box2.hidden = !open && !mini; box2.style.setProperty("--w", W[S.size] + "px"); $("musicbtn").setAttribute("aria-expanded", open); if (open) view(false); put(); }
+$("shrink").onclick = () => panel(false, true);
+$("size").onclick = () => { S.size = ((+S.size || 0) + 1) % 3; save(); panel(false, true); };
+$("shut").onclick = () => { stop(); panel(false); };
+$("grip").onpointerdown = e => { if (!isMini() || e.target.closest("button")) return; const r = box2.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top, g = $("grip"); g.setPointerCapture(e.pointerId); $("yt").style.pointerEvents = "none"; g.onpointermove = m => { S.spot = [m.clientX - dx, m.clientY - dy]; put(); }; g.onpointerup = g.onpointercancel = () => { g.onpointermove = g.onpointerup = g.onpointercancel = null; $("yt").style.pointerEvents = ""; save(); }; };
+addEventListener("resize", put);
 const view = open => { $("view").hidden = !open; $("viewbtn").setAttribute("aria-expanded", open); };
-$("musicbtn").onclick = () => panel($("music").hidden || $("music").classList.contains("mini"));
+$("musicbtn").onclick = () => panel(box2.hidden || isMini());
 $("viewbtn").onclick = () => { const o = $("view").hidden; if (o) panel(false); view(o); };
 
 /* ---------- moving background ---------- */
-const bg = $("bg"), calm = matchMedia("(prefers-reduced-motion:reduce)").matches || navigator.connection && navigator.connection.saveData;
-bg.muted = true; bg.onplay = bg.onpause = () => $("still").textContent = bg.paused ? "Play video" : "Pause video";
+const bg = $("bg");
+bg.muted = true; bg.onplay = bg.onpause = () => { $("still").textContent = bg.paused ? "Play video" : "Pause video"; bg.classList.toggle("still", S.still); };
 const film = on => { if (on) { if (!bg.src) bg.src = innerWidth > 900 ? "background.mp4" : "background-small.mp4"; bg.play().catch(() => {}); } else bg.pause(); };
-$("still").onclick = () => { S.still = !bg.paused; film(bg.paused); save(); };
+$("still").onclick = () => { S.still = !bg.paused; bg.classList.toggle("still", S.still); film(bg.paused); save(); };
+/* some browsers hold autoplay until the first tap, or pause it in the background */
+const nudge = () => { if (!S.still && bg.paused) film(true); };
+addEventListener("pointerdown", nudge); addEventListener("keydown", nudge); document.addEventListener("visibilitychange", () => document.hidden || nudge());
 const shade = () => document.documentElement.style.setProperty("--a", Math.min(95, Math.max(25, +S.solid || 50)) / 100);
 $("solid").oninput = e => { S.solid = +e.target.value; shade(); save(); };
 
@@ -125,8 +158,8 @@ const tab = d => { $("drive").hidden = !d; $("quiz").hidden = d; $("g-drive").se
 $("g-drive").onclick = () => tab(true); $("g-quiz").onclick = () => tab(false);
 $("gamebtn").onclick = () => { if (!q) ask(); $("game").showModal(); }; $("closegame").onclick = () => $("game").close();
 const begin = () => {
-  if (!/^(s[0-5]|t[0-2])$/.test(S.song)) S.song = "s0";
-  $("vol").value = S.vol; $("track").value = S.song; $("solid").value = S.solid; shade(); label(); if (!calm && !S.still) film(true); else $("still").textContent = "Play video";
+  S.tubes = S.tubes.filter(x => x && typeof x.name === "string" && (x.id || x.list)); if (!/^(s[0-5]|t[0-2]|u\d+)$/.test(S.song) || mine() && !cur()) S.song = "s0"; if (!W[S.size]) S.size = 1;
+  $("vol").value = S.vol; menu(); $("solid").value = S.solid; shade(); label(); bg.classList.toggle("still", S.still); if (!S.still) film(true); else $("still").textContent = "Play video";
 };
 if (window.boardReady) begin(); else addEventListener("board-ready", begin);
 }
